@@ -21,7 +21,6 @@ Aún no hay una versión en curso.
 
 ### v0.1: referencia Spring Boot
 
-- [ ] **SB-12-R: Último admin y fórmulas en el CSV.** Plan: [v0.1](docs/plan/2026-12-22-v0.1-implementacion.md). Depende de: SB-11-R. Archivos: `src/main/java/com/dcardenasl/apireference/`, `src/test/java/com/dcardenasl/apireference/`, `CHANGELOG.md`. Aceptación: (1) Demoting, deactivating or deleting an admin locks the active admin rows FOR UPDATE, re-reads them and answers 409 if none would remain; add LastAdminIT with two concurrent mutual demotions. Pruebas: `sh scripts/check.sh one UserServiceTest`. (2) CSV text columns sku, name and description get a leading single quote when they start with = + - @ tab or CR, before RFC 4180 quoting, as docs/spec/anexo-a.md says. Pruebas: `sh scripts/check.sh one ProductCsvTest`. → `feat: keep one active admin and neutralize csv formulas [SB-12-R]`
 
 
 

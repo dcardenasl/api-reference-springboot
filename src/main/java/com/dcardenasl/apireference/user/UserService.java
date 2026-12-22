@@ -77,10 +77,15 @@ public class UserService {
 
     @Transactional
     public UserView update(UUID actorId, UUID id, UserRequests.Update request) {
+        boolean leavesAdmins = request.role() == Role.USER || Boolean.FALSE.equals(request.active());
+        List<User> admins = leavesAdmins ? users.lockActiveAdmins() : List.of();
         User user = find(id);
         boolean self = user.getId().equals(actorId);
         if (self && (request.role() == Role.USER || Boolean.FALSE.equals(request.active()))) {
             throw ApiException.conflict("An admin cannot demote or deactivate their own account.");
+        }
+        if (leavesAdmins) {
+            requireAnotherAdmin(admins, user);
         }
         if (request.email() != null) {
             requireFreeEmail(request.email(), user.getId());
@@ -114,14 +119,28 @@ public class UserService {
 
     @Transactional
     public void delete(UUID actorId, UUID id) {
+        List<User> admins = users.lockActiveAdmins();
         User user = find(id);
         if (user.getId().equals(actorId)) {
             throw ApiException.conflict("An admin cannot delete their own account.");
         }
+        requireAnotherAdmin(admins, user);
         Map<String, Object> deleted = snapshot(user);
         sessions.revokeAll(id);
         users.deleteById(id);
         audit.recordDelete(actorId, AuditEntityType.USER, id, deleted);
+    }
+
+    /**
+     * 409 when the target is an active admin and no other active admin would remain. The admins were locked FOR UPDATE
+     * and read after the lock, so a concurrent demotion that committed first is already counted.
+     */
+    private static void requireAnotherAdmin(List<User> lockedAdmins, User target) {
+        boolean targetIsActiveAdmin = target.getRole() == Role.ADMIN && target.isActive();
+        if (targetIsActiveAdmin
+                && lockedAdmins.stream().noneMatch(a -> !a.getId().equals(target.getId()))) {
+            throw ApiException.conflict("The last active admin cannot be demoted, deactivated or deleted.");
+        }
     }
 
     /** The user of the access token; a token whose user no longer exists is a 401. */

@@ -21,9 +21,9 @@ public final class ProductCsv {
     public static void appendRows(StringBuilder out, List<Product> products) {
         for (Product product : products) {
             out.append(product.getId()).append(',');
-            out.append(field(product.getSku())).append(',');
-            out.append(field(product.getName())).append(',');
-            out.append(field(product.getDescription())).append(',');
+            out.append(text(product.getSku())).append(',');
+            out.append(text(product.getName())).append(',');
+            out.append(text(product.getDescription())).append(',');
             out.append(product.getPriceCents()).append(',');
             out.append(product.getCategoryId()).append(',');
             out.append(product.getStock()).append(',');
@@ -42,6 +42,14 @@ public final class ProductCsv {
 
     public static byte[] bytes(String csv) {
         return csv.getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** A text column: a leading formula character gets a single quote (Annex A.6), then the RFC 4180 quoting. */
+    static String text(String value) {
+        if (value != null && !value.isEmpty() && "=+-@\t\r".indexOf(value.charAt(0)) >= 0) {
+            return field("'" + value);
+        }
+        return field(value);
     }
 
     /** A null is empty; a field with a comma, a quote or a line break is quoted and its quotes are doubled. */

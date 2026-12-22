@@ -61,6 +61,7 @@ class UserServiceTest {
         for (User u : List.of(admin, ana)) {
             when(users.findById(u.getId())).thenReturn(Optional.of(u));
         }
+        when(users.lockActiveAdmins()).thenReturn(List.of(admin));
         when(users.findByEmailIgnoreCase(any())).thenReturn(Optional.empty());
         when(users.saveAndFlush(any(User.class))).thenAnswer(call -> call.getArgument(0));
     }
@@ -78,6 +79,37 @@ class UserServiceTest {
         assertThatThrownBy(call::run)
                 .isInstanceOfSatisfying(
                         ApiException.class, e -> assertThat(e.status().value()).isEqualTo(409));
+    }
+
+    // -- last admin -----------------------------------------------------------------------------------------
+
+    @Test
+    void demotingDeactivatingOrDeletingTheLastActiveAdminIs409() {
+        User actor = new User("actor@example.com", "Actor", "hash", Role.USER, CREATED);
+        when(users.lockActiveAdmins()).thenReturn(List.of(admin));
+        assertConflict(() -> service.update(actor.getId(), admin.getId(), update(null, null, Role.USER, null, null)));
+        assertConflict(() -> service.update(actor.getId(), admin.getId(), update(null, null, null, false, null)));
+        assertConflict(() -> service.delete(actor.getId(), admin.getId()));
+        assertThat(admin.getRole()).isEqualTo(Role.ADMIN);
+        assertThat(admin.isActive()).isTrue();
+        verify(users, never()).deleteById(any());
+        verifyNoInteractions(audit);
+    }
+
+    @Test
+    void anAdminCanBeRemovedWhileAnotherActiveAdminRemains() {
+        User other = new User("other@example.com", "Other", "hash", Role.ADMIN, CREATED);
+        when(users.lockActiveAdmins()).thenReturn(List.of(admin, other));
+        service.update(other.getId(), admin.getId(), update(null, null, Role.USER, null, null));
+        assertThat(admin.getRole()).isEqualTo(Role.USER);
+    }
+
+    @Test
+    void theAdminsAreLockedBeforeTheTargetIsRead() {
+        service.update(admin.getId(), ana.getId(), update(null, null, Role.USER, null, null));
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(users);
+        order.verify(users).lockActiveAdmins();
+        order.verify(users).findById(ana.getId());
     }
 
     // -- transactions ---------------------------------------------------------------------------------------

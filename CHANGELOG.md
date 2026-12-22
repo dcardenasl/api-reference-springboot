@@ -5,6 +5,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Fixed
+
+- The last active admin cannot be demoted, deactivated or deleted: the admin rows are locked FOR UPDATE and a
+  concurrent mutual demotion answers 409 to one of the two.
+- The CSV export prefixes a single quote to sku, name and description values that start with `=`, `+`, `-`, `@`, tab
+  or CR, so a spreadsheet does not run them as formulas.
+
 ### Added
 
 - REST API from api-reference-spec: JWT login with refresh rotation, users and own profile, categories, products,
