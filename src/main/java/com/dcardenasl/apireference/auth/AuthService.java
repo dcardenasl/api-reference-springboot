@@ -2,7 +2,7 @@ package com.dcardenasl.apireference.auth;
 
 import com.dcardenasl.apireference.common.AppProperties;
 import com.dcardenasl.apireference.user.User;
-import com.dcardenasl.apireference.user.UserRepository;
+import com.dcardenasl.apireference.user.UserService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -27,7 +27,7 @@ public class AuthService {
 
     private static final int REFRESH_TOKEN_BYTES = 32;
 
-    private final UserRepository users;
+    private final UserService users;
     private final RefreshTokenRepository refreshTokens;
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenIssuer accessTokens;
@@ -38,7 +38,7 @@ public class AuthService {
     private final String decoyHash;
 
     public AuthService(
-            UserRepository users,
+            UserService users,
             RefreshTokenRepository refreshTokens,
             PasswordEncoder passwordEncoder,
             AccessTokenIssuer accessTokens,
@@ -55,7 +55,7 @@ public class AuthService {
 
     @Transactional
     public TokenPair login(String email, String password) {
-        Optional<User> found = users.findByEmailIgnoreCase(email);
+        Optional<User> found = users.findByEmail(email);
         String hash = found.map(User::getPasswordHash).orElse(decoyHash);
         boolean matches = passwordMatches(password, hash);
         if (found.isEmpty() || !matches || !found.get().isActive()) {

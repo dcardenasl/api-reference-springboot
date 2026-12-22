@@ -2,7 +2,7 @@ package com.dcardenasl.apireference.product;
 
 import com.dcardenasl.apireference.audit.AuditEntityType;
 import com.dcardenasl.apireference.audit.AuditService;
-import com.dcardenasl.apireference.category.CategoryRepository;
+import com.dcardenasl.apireference.category.CategoryService;
 import com.dcardenasl.apireference.common.error.ApiException;
 import com.dcardenasl.apireference.common.error.FieldError;
 import com.dcardenasl.apireference.common.web.ListQuery;
@@ -16,6 +16,9 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,11 +36,11 @@ public class ProductService {
     public static final String DEFAULT_SORT = "-created_at";
 
     private final ProductRepository products;
-    private final CategoryRepository categories;
+    private final CategoryService categories;
     private final AuditService audit;
     private final Clock clock;
 
-    public ProductService(ProductRepository products, CategoryRepository categories, AuditService audit, Clock clock) {
+    public ProductService(ProductRepository products, CategoryService categories, AuditService audit, Clock clock) {
         this.products = products;
         this.categories = categories;
         this.audit = audit;
@@ -47,6 +50,13 @@ public class ProductService {
     @Transactional(readOnly = true)
     public Page<ProductView> list(ListQuery query, ProductFilter filter) {
         return products.findAll(matching(query, filter), query.pageable()).map(ProductView::of);
+    }
+
+    /** For the export feature: one page of products, oldest first, optionally by category and active flag. */
+    @Transactional(readOnly = true)
+    public Slice<Product> listForExport(UUID categoryId, Boolean active, int page, int size) {
+        Sort order = Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
+        return products.findAll(exportFilter(categoryId, active), PageRequest.of(page, size, order));
     }
 
     @Transactional(readOnly = true)
@@ -124,7 +134,7 @@ public class ProductService {
     }
 
     private void requireCategory(UUID categoryId) {
-        if (!categories.existsById(categoryId)) {
+        if (!categories.exists(categoryId)) {
             throw unknownCategory();
         }
     }
@@ -146,7 +156,7 @@ public class ProductService {
         try {
             products.saveAndFlush(product);
         } catch (DataIntegrityViolationException e) {
-            if (!categories.existsById(product.getCategoryId())) {
+            if (!categories.exists(product.getCategoryId())) {
                 throw unknownCategory();
             }
             throw skuTaken();
@@ -175,6 +185,19 @@ public class ProductService {
         fields.put("created_at", product.getCreatedAt().toString());
         fields.put("updated_at", product.getUpdatedAt().toString());
         return fields;
+    }
+
+    private static Specification<Product> exportFilter(UUID categoryId, Boolean active) {
+        return (root, query, cb) -> {
+            List<Predicate> all = new ArrayList<>();
+            if (categoryId != null) {
+                all.add(cb.equal(root.get("categoryId"), categoryId));
+            }
+            if (active != null) {
+                all.add(cb.equal(root.get("active"), active));
+            }
+            return cb.and(all.toArray(Predicate[]::new));
+        };
     }
 
     private static Specification<Product> matching(ListQuery query, ProductFilter filter) {

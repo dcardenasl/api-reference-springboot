@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -160,6 +161,28 @@ public class UserService {
         } catch (IllegalArgumentException tooLongForBcrypt) {
             return false;
         }
+    }
+
+    /** For the auth feature: the user with this email, ignoring case. Joins the caller's transaction. */
+    @Transactional(readOnly = true)
+    public Optional<User> findByEmail(String email) {
+        return users.findByEmailIgnoreCase(email);
+    }
+
+    /** For the auth feature: the user with this id, if any. Joins the caller's transaction. */
+    @Transactional(readOnly = true)
+    public Optional<User> findById(UUID id) {
+        return users.findById(id);
+    }
+
+    /** For the startup admin: whether there is any user at all. */
+    public boolean hasUsers() {
+        return users.count() > 0;
+    }
+
+    /** For the startup admin: writes the user now, with no audit entry and no transaction of its own. */
+    public void insertInitial(User user) {
+        users.saveAndFlush(user);
     }
 
     private User find(UUID id) {

@@ -11,7 +11,7 @@ import com.dcardenasl.apireference.common.AppProperties;
 import com.dcardenasl.apireference.common.JwtConfig;
 import com.dcardenasl.apireference.user.Role;
 import com.dcardenasl.apireference.user.User;
-import com.dcardenasl.apireference.user.UserRepository;
+import com.dcardenasl.apireference.user.UserService;
 import java.lang.reflect.Method;
 import java.time.Clock;
 import java.time.Duration;
@@ -64,15 +64,15 @@ class AuthServiceTest {
     private final MovableClock clock = new MovableClock();
     private final List<RefreshToken> store = new ArrayList<>();
     private final SecretKey key = JwtConfig.signingKey(SECRET);
-    private UserRepository users;
+    private UserService users;
     private User admin;
     private AuthService service;
 
     @BeforeEach
     void setUp() {
-        users = mock(UserRepository.class);
+        users = mock(UserService.class);
         admin = new User("Admin@Example.com", "Admin", encoder.encode(PASSWORD), Role.ADMIN, clock.instant());
-        when(users.findByEmailIgnoreCase(anyString()))
+        when(users.findByEmail(anyString()))
                 .thenAnswer(inv -> ((String) inv.getArgument(0)).equalsIgnoreCase(admin.getEmail())
                         ? Optional.of(admin)
                         : Optional.empty());
@@ -144,7 +144,7 @@ class AuthServiceTest {
         User inactive = mock(User.class);
         when(inactive.isActive()).thenReturn(false);
         when(inactive.getPasswordHash()).thenReturn(encoder.encode(PASSWORD));
-        when(users.findByEmailIgnoreCase("off@example.com")).thenReturn(Optional.of(inactive));
+        when(users.findByEmail("off@example.com")).thenReturn(Optional.of(inactive));
         assertUnauthorized(() -> service.login("off@example.com", PASSWORD));
         assertThat(store).isEmpty();
     }

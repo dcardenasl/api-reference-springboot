@@ -2,6 +2,7 @@ package com.dcardenasl.apireference.export;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -10,7 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.dcardenasl.apireference.product.Product;
-import com.dcardenasl.apireference.product.ProductRepository;
+import com.dcardenasl.apireference.product.ProductService;
 import java.lang.reflect.Method;
 import java.time.Clock;
 import java.time.Duration;
@@ -21,9 +22,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.SliceImpl;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -34,14 +34,14 @@ class ExportWorkerTest {
     private static final UUID CATEGORY = UUID.randomUUID();
 
     private final JobRepository jobs = mock(JobRepository.class);
-    private final ProductRepository products = mock(ProductRepository.class);
+    private final ProductService products = mock(ProductService.class);
     private final ExportWorker worker = new ExportWorker(
             jobs, products, mock(PlatformTransactionManager.class), Clock.fixed(NOW, ZoneOffset.UTC), 300);
 
-    @SuppressWarnings("unchecked")
     private void productsAre(List<Product> rows) {
-        when(products.findAll(any(Specification.class), any(Pageable.class)))
-                .thenAnswer(call -> new PageImpl<>(rows, call.getArgument(1), rows.size()));
+        when(products.listForExport(any(), any(), anyInt(), anyInt()))
+                .thenAnswer(
+                        call -> new SliceImpl<>(rows, PageRequest.of(call.getArgument(2), call.getArgument(3)), false));
     }
 
     private static Product product(String description) {
@@ -89,8 +89,7 @@ class ExportWorkerTest {
     void aFailureWhileWritingMarksTheJobFailedWithoutLeakingDetails() {
         Job job = new Job(OWNER, null, null, NOW);
         when(jobs.claimNextPending()).thenReturn(Optional.of(job)).thenReturn(Optional.empty());
-        when(products.findAll(any(Specification.class), any(Pageable.class)))
-                .thenThrow(new IllegalStateException("db"));
+        when(products.listForExport(any(), any(), anyInt(), anyInt())).thenThrow(new IllegalStateException("db"));
 
         assertThat(worker.runOnce()).isEqualTo(1);
 

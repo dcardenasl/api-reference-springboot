@@ -21,7 +21,6 @@ Aún no hay una versión en curso.
 
 ### v0.1: referencia Spring Boot
 
-- [ ] **SB-10-R: Separación entre funcionalidades.** Plan: [v0.1](docs/plan/2026-12-22-v0.1-implementacion.md). Depende de: SB-7-R. Archivos: `src/main/java/com/dcardenasl/apireference/`, `src/test/java/com/dcardenasl/apireference/`, `docs/adr/`. Aceptación: (1) ArchitectureTest rejects any dependency on a Repository or Controller of another feature; auth, product and export use the other feature service instead. Behaviour and transactions stay the same. Pruebas: `sh scripts/check.sh one ArchitectureTest`. (2) All unit tests still pass, adapted to the services. Pruebas: `sh scripts/check.sh`. (3) ADR 0001 states exactly the enforced rule: another feature is used through its service and the types that service exposes. Pruebas: `sh scripts/check-docs.sh adr`. → `refactor: use other features only through their services [SB-10-R]`
 
 
 

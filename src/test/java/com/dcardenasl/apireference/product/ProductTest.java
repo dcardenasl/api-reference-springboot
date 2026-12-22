@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.dcardenasl.apireference.audit.AuditEntityType;
 import com.dcardenasl.apireference.audit.AuditService;
 import com.dcardenasl.apireference.auth.AccessTokenIssuer;
-import com.dcardenasl.apireference.category.CategoryRepository;
+import com.dcardenasl.apireference.category.CategoryService;
 import com.dcardenasl.apireference.common.JsonConfig;
 import com.dcardenasl.apireference.common.JwtConfig;
 import com.dcardenasl.apireference.common.SecurityConfig;
@@ -317,7 +317,7 @@ class ProductTest {
 
         private final UUID actor = UUID.randomUUID();
         private ProductRepository products;
-        private CategoryRepository categories;
+        private CategoryService categories;
         private AuditService audit;
         private ProductService rules;
         private Product keyboard;
@@ -326,15 +326,15 @@ class ProductTest {
         @BeforeEach
         void setUp() {
             products = mock(ProductRepository.class);
-            categories = mock(CategoryRepository.class);
+            categories = mock(CategoryService.class);
             audit = mock(AuditService.class);
             rules = new ProductService(products, categories, audit, Clock.fixed(NOW, ZoneOffset.UTC));
             keyboard = new Product("KB-001", "Keyboard", "Mechanical", 4999, CATEGORY, 5, true, CREATED);
             when(products.findById(keyboard.getId())).thenReturn(Optional.of(keyboard));
             when(products.findBySkuIgnoreCase(any())).thenReturn(Optional.empty());
             when(products.saveAndFlush(any(Product.class))).thenAnswer(call -> call.getArgument(0));
-            when(categories.existsById(CATEGORY)).thenReturn(true);
-            when(categories.existsById(otherCategory)).thenReturn(true);
+            when(categories.exists(CATEGORY)).thenReturn(true);
+            when(categories.exists(otherCategory)).thenReturn(true);
         }
 
         private ProductRequests.Create create(String sku, UUID category) {
@@ -419,7 +419,7 @@ class ProductTest {
         void aRaceOnTheSkuIndexIs409AndOnTheCategoryKeyIs422() {
             when(products.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("x"));
             assertStatus(() -> rules.create(actor, create("MS-001", CATEGORY)), 409);
-            when(categories.existsById(CATEGORY)).thenReturn(true).thenReturn(false);
+            when(categories.exists(CATEGORY)).thenReturn(true).thenReturn(false);
             assertStatus(() -> rules.create(actor, create("MS-002", CATEGORY)), 422);
             verifyNoInteractions(audit);
         }

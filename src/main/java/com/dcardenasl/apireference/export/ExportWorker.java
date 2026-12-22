@@ -1,22 +1,16 @@
 package com.dcardenasl.apireference.export;
 
 import com.dcardenasl.apireference.product.Product;
-import com.dcardenasl.apireference.product.ProductRepository;
-import jakarta.persistence.criteria.Predicate;
+import com.dcardenasl.apireference.product.ProductService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -36,14 +30,14 @@ public class ExportWorker {
     private static final Logger log = LoggerFactory.getLogger(ExportWorker.class);
 
     private final JobRepository jobs;
-    private final ProductRepository products;
+    private final ProductService products;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final Duration staleAfter;
 
     public ExportWorker(
             JobRepository jobs,
-            ProductRepository products,
+            ProductService products,
             PlatformTransactionManager transactionManager,
             Clock clock,
             @Value("${app.export.stale-after-seconds:300}") long staleAfterSeconds) {
@@ -105,27 +99,12 @@ public class ExportWorker {
     private String render(UUID categoryId, Boolean active) {
         StringBuilder out = new StringBuilder();
         ProductCsv.appendHeader(out);
-        Specification<Product> filter = matching(categoryId, active);
-        Sort order = Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
         int page = 0;
         Slice<Product> slice;
         do {
-            slice = products.findAll(filter, PageRequest.of(page++, PAGE_SIZE, order));
+            slice = products.listForExport(categoryId, active, page++, PAGE_SIZE);
             ProductCsv.appendRows(out, slice.getContent());
         } while (slice.hasNext());
         return out.toString();
-    }
-
-    private static Specification<Product> matching(UUID categoryId, Boolean active) {
-        return (root, query, cb) -> {
-            List<Predicate> all = new ArrayList<>();
-            if (categoryId != null) {
-                all.add(cb.equal(root.get("categoryId"), categoryId));
-            }
-            if (active != null) {
-                all.add(cb.equal(root.get("active"), active));
-            }
-            return cb.and(all.toArray(Predicate[]::new));
-        };
     }
 }

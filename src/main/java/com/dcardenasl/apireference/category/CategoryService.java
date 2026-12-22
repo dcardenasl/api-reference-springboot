@@ -45,6 +45,12 @@ public class CategoryService {
         return categories.findAll(matching(query), query.pageable()).map(CategoryView::of);
     }
 
+    /** For the product feature: whether a category with this id exists. Joins the caller's transaction. */
+    @Transactional(readOnly = true)
+    public boolean exists(UUID id) {
+        return categories.existsById(id);
+    }
+
     @Transactional(readOnly = true)
     public CategoryView get(UUID id) {
         return CategoryView.of(find(id));

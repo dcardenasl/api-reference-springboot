@@ -2,6 +2,7 @@ package com.dcardenasl.apireference.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -11,7 +12,7 @@ import com.dcardenasl.apireference.common.AppProperties;
 import com.dcardenasl.apireference.common.JwtConfig;
 import com.dcardenasl.apireference.user.Role;
 import com.dcardenasl.apireference.user.User;
-import com.dcardenasl.apireference.user.UserRepository;
+import com.dcardenasl.apireference.user.UserService;
 import java.time.Clock;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -25,7 +26,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 class BootstrapTest {
 
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
-    private final UserRepository users = mock(UserRepository.class);
+    private final UserService users = mock(UserService.class);
 
     private AdminBootstrap bootstrap(String email, String password) {
         return new AdminBootstrap(
@@ -34,12 +35,12 @@ class BootstrapTest {
 
     @Test
     void withNoUsersItCreatesTheAdminFromTheEnvironment() {
-        when(users.count()).thenReturn(0L);
+        when(users.hasUsers()).thenReturn(false);
 
         bootstrap("Admin@Example.com", "correct-horse-battery").run(new DefaultApplicationArguments());
 
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
-        verify(users).saveAndFlush(saved.capture());
+        verify(users).insertInitial(saved.capture());
         User admin = saved.getValue();
         assertThat(admin.getEmail()).isEqualTo("admin@example.com");
         assertThat(admin.getRole()).isEqualTo(Role.ADMIN);
@@ -51,28 +52,27 @@ class BootstrapTest {
 
     @Test
     void withExistingUsersItChangesNothing() {
-        when(users.count()).thenReturn(3L);
+        when(users.hasUsers()).thenReturn(true);
 
         bootstrap("admin@example.com", "correct-horse-battery").run(new DefaultApplicationArguments());
 
-        verify(users, never()).save(any());
-        verify(users, never()).saveAndFlush(any());
+        verify(users, never()).insertInitial(any());
     }
 
     @Test
     void withoutEnvironmentValuesItCreatesNothing() {
-        when(users.count()).thenReturn(0L);
+        when(users.hasUsers()).thenReturn(false);
 
         bootstrap("", "").run(new DefaultApplicationArguments());
         bootstrap("admin@example.com", "").run(new DefaultApplicationArguments());
 
-        verify(users, never()).saveAndFlush(any());
+        verify(users, never()).insertInitial(any());
     }
 
     @Test
     void aConcurrentCreationIsNotAnError() {
-        when(users.count()).thenReturn(0L);
-        when(users.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
+        when(users.hasUsers()).thenReturn(false);
+        doThrow(new DataIntegrityViolationException("duplicate")).when(users).insertInitial(any());
 
         bootstrap("admin@example.com", "correct-horse-battery").run(new DefaultApplicationArguments());
     }
