@@ -21,6 +21,8 @@ Aún no hay una versión en curso.
 
 ### v0.1: referencia Spring Boot
 
+- [ ] **SB-9-R: README y documentos públicos.** Plan: [v0.1](docs/plan/2026-12-22-v0.1-implementacion.md). Depende de: SB-7-R. Archivos: `README.md`, `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/adr/`, `CHANGELOG.md`. Aceptación: (1) README in English: what it is, Java 25 and Docker, how to run it with docker compose up and the environment variables, scripts/check.sh, running conformance/run.sh from api-reference-spec, link to LICENSE and docs/adr; only true claims. Pruebas: `sh scripts/check-docs.sh readme`. (2) MIT LICENSE, copyright 2026 David Cardenas Lorca. Pruebas: `sh scripts/check-docs.sh license`. (3) SECURITY.md says how to report a vulnerability privately and CONTRIBUTING.md how to work. Pruebas: `sh scripts/check-docs.sh community`. (4) Accepted ADRs in English for package layout, PostgreSQL job queue and JWT with refresh rotation. Pruebas: `sh scripts/check-docs.sh adr`. → `docs: add readme license and decision records [SB-9-R]`
+
 
 ## Versiones planificadas
 
