@@ -18,8 +18,6 @@ relativo del README.
 
 ## Decisiones pendientes de David
 
-- Añadir la invariante de último administrador (dos admins pueden degradarse a la vez) o aceptar el riesgo.
-- Neutralizar fórmulas en el CSV exportado o aceptar el riesgo.
 - Publicación: repositorios, versión y activación del reporte privado de vulnerabilidades en GitHub.
 
 ## Verificado y no verificado

@@ -1,0 +1,5 @@
+# LastAdminIT against three lock queries (local run)
+current (for no key update), check.sh verify on aa7ab085034c15992fcef10ccc92b49e8f2506ed: 4 tests, 0 failures, exit 0
+previous JPQL @Lock(PESSIMISTIC_WRITE), before d423b02: 4 tests, 0 failures, exit 0
+  SQL Hibernate sent: ... from users u1_0 where u1_0.role='admin' and u1_0.active=true order by u1_0.id for no key update of u1_0
+forced "for update": 4 tests, 2 errors (canceling statement due to lock timeout), exit 1

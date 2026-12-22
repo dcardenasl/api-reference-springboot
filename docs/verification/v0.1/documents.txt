@@ -1,7 +1,8 @@
+# on aa7ab085034c15992fcef10ccc92b49e8f2506ed
 aviso [R8] sin registro de estado: consistencia fila/registro pendiente de la migración (DCL-REG-5)
 doc-check: todo en orden
-doc-check exit 0
-check-docs readme exit 0
-check-docs license exit 0
-check-docs community exit 0
-check-docs adr exit 0
+python3 .dcl/dcl.py doc-check exit 0
+sh scripts/check-docs.sh readme exit 0
+sh scripts/check-docs.sh license exit 0
+sh scripts/check-docs.sh community exit 0
+sh scripts/check-docs.sh adr exit 0
