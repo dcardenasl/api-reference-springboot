@@ -36,11 +36,11 @@ public class SecurityConfig {
         JwtDecoder lazyDecoder = token -> jwtDecoder.getObject().decode(token);
         return http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a.requestMatchers(
-                                "/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/refresh")
-                        .permitAll()
-                        .anyRequest()
-                        .authenticated())
+                .authorizeHttpRequests(
+                        a -> a.requestMatchers("/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/refresh")
+                                .permitAll()
+                                .anyRequest()
+                                .authenticated())
                 .oauth2ResourceServer(o -> o.authenticationEntryPoint(entryPoint)
                         .accessDeniedHandler(new ProblemAccessDeniedHandler(writer))
                         .jwt(j -> j.decoder(lazyDecoder).jwtAuthenticationConverter(jwtConverter())))

@@ -26,7 +26,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-@WebMvcTest(value = {AuthController.class, HealthController.class}, properties = "app.jwt-secret=0123456789abcdef0123456789abcdef")
+@WebMvcTest(
+        value = {AuthController.class, HealthController.class},
+        properties = "app.jwt-secret=0123456789abcdef0123456789abcdef")
 @Import({SecurityConfig.class, JwtConfig.class, GlobalExceptionHandler.class, JsonConfig.class, AccessTokenIssuer.class
 })
 class LogoutSecurityTest {

@@ -118,8 +118,7 @@ class UserServiceTest {
                 admin.getId(),
                 new UserRequests.Create("bea@example.com", "Bea", "another-long-passphrase", Role.ADMIN));
         ArgumentCaptor<Map<String, ?>> fields = ArgumentCaptor.forClass(Map.class);
-        verify(audit)
-                .recordCreate(eq(admin.getId()), eq(AuditEntityType.USER), eq(view.id()), fields.capture());
+        verify(audit).recordCreate(eq(admin.getId()), eq(AuditEntityType.USER), eq(view.id()), fields.capture());
         assertThat(captured(fields))
                 .containsEntry("email", "bea@example.com")
                 .containsEntry("role", "admin")
@@ -139,7 +138,8 @@ class UserServiceTest {
 
     @Test
     void aRaceOnTheUniqueEmailIndexIsAlsoA409() {
-        when(users.saveAndFlush(any(User.class))).thenThrow(new DataIntegrityViolationException("users_email_lower_uq"));
+        when(users.saveAndFlush(any(User.class)))
+                .thenThrow(new DataIntegrityViolationException("users_email_lower_uq"));
         assertConflict(() -> service.create(
                 admin.getId(), new UserRequests.Create("bea@example.com", "Bea", "another-long-passphrase", null)));
         verifyNoInteractions(audit);
@@ -192,7 +192,9 @@ class UserServiceTest {
                         before.capture(),
                         after.capture());
         assertThat(captured(before)).containsEntry("email", "ana@example.com").containsEntry("role", "user");
-        assertThat(captured(after)).containsEntry("email", "ana.perez@example.com").containsEntry("role", "admin");
+        assertThat(captured(after))
+                .containsEntry("email", "ana.perez@example.com")
+                .containsEntry("role", "admin");
         assertThat(captured(before).keySet()).noneMatch(k -> k.contains("password"));
         assertThat(captured(after).keySet()).noneMatch(k -> k.contains("password"));
     }
@@ -229,8 +231,8 @@ class UserServiceTest {
     @Test
     void anEmailOfAnotherUserIs409ButTheOwnEmailIsFine() {
         when(users.findByEmailIgnoreCase("admin@example.com")).thenReturn(Optional.of(admin));
-        assertConflict(() ->
-                service.update(admin.getId(), ana.getId(), update("admin@example.com", null, null, null, null)));
+        assertConflict(
+                () -> service.update(admin.getId(), ana.getId(), update("admin@example.com", null, null, null, null)));
         verify(users, never()).saveAndFlush(any());
         verifyNoInteractions(audit, sessions);
 
@@ -258,8 +260,7 @@ class UserServiceTest {
 
     @Test
     void anAdminCannotDeactivateThemselves() {
-        assertConflict(
-                () -> service.update(admin.getId(), admin.getId(), update(null, null, null, false, null)));
+        assertConflict(() -> service.update(admin.getId(), admin.getId(), update(null, null, null, false, null)));
         assertThat(admin.isActive()).isTrue();
         verifyNoInteractions(audit, sessions);
     }
@@ -323,8 +324,7 @@ class UserServiceTest {
         UserView view = service.updateMe(ana.getId(), new UserRequests.SelfUpdate("Ana Nueva", null, null));
         assertThat(view.name()).isEqualTo("Ana Nueva");
         assertThat(view.updatedAt()).isEqualTo(NOW);
-        verify(audit)
-                .recordUpdate(eq(ana.getId()), eq(AuditEntityType.USER), eq(ana.getId()), anyMap(), anyMap());
+        verify(audit).recordUpdate(eq(ana.getId()), eq(AuditEntityType.USER), eq(ana.getId()), anyMap(), anyMap());
         verifyNoInteractions(sessions);
     }
 
@@ -332,7 +332,8 @@ class UserServiceTest {
     void aWrongCurrentPasswordIs422OnCurrentPasswordWithInvalidValue() {
         String hash = ana.getPasswordHash();
         assertThatThrownBy(() -> service.updateMe(
-                        ana.getId(), new UserRequests.SelfUpdate("Otro", "not-the-password", "another-long-passphrase")))
+                        ana.getId(),
+                        new UserRequests.SelfUpdate("Otro", "not-the-password", "another-long-passphrase")))
                 .isInstanceOfSatisfying(ApiException.class, e -> {
                     assertThat(e.status().value()).isEqualTo(422);
                     assertThat(e.problem().errors()).hasSize(1);

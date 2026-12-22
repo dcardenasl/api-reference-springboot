@@ -161,7 +161,8 @@ class ProductTest {
         ProductRequests.Create created =
                 new ProductRequests.Create("KB-001", "K", "  hello \n", 1L, CATEGORY, null, null);
         assertThat(created.description()).isEqualTo("hello");
-        ProductRequests.Update updated = new ProductRequests.Update(null, null, Patch.of("  hi  "), null, null, null, null);
+        ProductRequests.Update updated =
+                new ProductRequests.Update(null, null, Patch.of("  hi  "), null, null, null, null);
         assertThat(updated.description().value()).isEqualTo("hi");
         ProductRequests.Update cleared = new ProductRequests.Update(null, null, Patch.ofNull(), null, null, null, null);
         assertThat(cleared.description().isNull()).isTrue();

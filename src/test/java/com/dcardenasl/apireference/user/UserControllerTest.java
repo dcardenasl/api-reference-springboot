@@ -94,7 +94,9 @@ class UserControllerTest {
         String body = "{\"name\":\"X\"}";
         for (MockHttpServletRequestBuilder request : List.of(
                 get(USERS),
-                post(USERS).content("{\"email\":\"b@example.com\",\"name\":\"B\",\"password\":\"another-long-passphrase\"}"),
+                post(USERS)
+                        .content(
+                                "{\"email\":\"b@example.com\",\"name\":\"B\",\"password\":\"another-long-passphrase\"}"),
                 get(USERS + "/" + ID),
                 patch(USERS + "/" + ID).content(body),
                 delete(USERS + "/" + ID))) {
@@ -180,8 +182,7 @@ class UserControllerTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errors[0].field").value("new_password"))
                 .andExpect(jsonPath("$.errors[0].code").value("required"));
-        mvc.perform(asUser(
-                        patch(USERS + "/me").content("{\"current_password\":\"x\",\"new_password\":\"short\"}")))
+        mvc.perform(asUser(patch(USERS + "/me").content("{\"current_password\":\"x\",\"new_password\":\"short\"}")))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errors[0].field").value("new_password"))
                 .andExpect(jsonPath("$.errors[0].code").value("too_short"));
@@ -233,10 +234,8 @@ class UserControllerTest {
 
     @Test
     void invalidListParametersAre422() throws Exception {
-        mvc.perform(asAdmin(get(USERS)
-                        .param("role", "root")
-                        .param("active", "yes")
-                        .param("sort", "role")))
+        mvc.perform(asAdmin(
+                        get(USERS).param("role", "root").param("active", "yes").param("sort", "role")))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errors[?(@.field=='sort')].code").value("invalid_value"));
         mvc.perform(asAdmin(get(USERS).param("role", "root").param("active", "yes")))
@@ -296,8 +295,11 @@ class UserControllerTest {
     void aTakenEmailIs409() throws Exception {
         when(service.create(any(), any(UserRequests.Create.class)))
                 .thenThrow(ApiException.conflict("A user with this email already exists."));
-        mvc.perform(asAdmin(post(USERS)
-                        .content("{\"email\":\"ana@example.com\",\"name\":\"A\",\"password\":\"correct-horse-battery\"}")))
+        mvc.perform(
+                        asAdmin(
+                                post(USERS)
+                                        .content(
+                                                "{\"email\":\"ana@example.com\",\"name\":\"A\",\"password\":\"correct-horse-battery\"}")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value("urn:api-reference:problem:conflict"));
     }
