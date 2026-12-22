@@ -2,6 +2,8 @@ package com.dcardenasl.apireference.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.dcardenasl.apireference.auth.AuthService;
+import com.dcardenasl.apireference.auth.TokenPair;
 import com.dcardenasl.apireference.common.error.ApiException;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -19,6 +21,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -42,6 +46,12 @@ class LastAdminIT {
 
     @Autowired
     UserRepository users;
+
+    @Autowired
+    AuthService auth;
+
+    @Autowired
+    PasswordEncoder encoder;
 
     @Test
     void twoConcurrentMutualDemotionsLeaveOneAdminAndAnswer409ToTheOther() throws Exception {
@@ -79,6 +89,77 @@ class LastAdminIT {
                 .filter(u -> u.getRole() == Role.ADMIN && u.isActive())
                 .count();
         assertThat(activeAdmins).isEqualTo(1);
+    }
+
+    @Test
+    void anAdminRefreshingWhileBeingDemotedNeitherDeadlocksNorFails() throws Exception {
+        for (int round = 0; round < 5; round++) {
+            Fixture f = fixture();
+            UserRequests.Update demote = new UserRequests.Update(null, null, Role.USER, null, null);
+            assertRaceIsClean(
+                    f, () -> service.update(f.actor().getId(), f.victim().getId(), demote));
+        }
+    }
+
+    @Test
+    void anAdminRefreshingWhileBeingDeletedNeitherDeadlocksNorFails() throws Exception {
+        for (int round = 0; round < 5; round++) {
+            Fixture f = fixture();
+            assertRaceIsClean(
+                    f, () -> service.delete(f.actor().getId(), f.victim().getId()));
+        }
+    }
+
+    private record Fixture(User actor, User victim, String refreshToken) {}
+
+    /** Two active admins (actor, victim) so the change is allowed, and a live refresh token of the victim. */
+    private Fixture fixture() {
+        for (User existing : users.findAll()) {
+            if (existing.getRole() == Role.ADMIN) {
+                existing.changeRole(Role.USER);
+                users.save(existing);
+            }
+        }
+        User actor =
+                users.save(new User(UUID.randomUUID() + "@example.com", "Actor", "hash", Role.ADMIN, Instant.now()));
+        User victim = users.save(new User(
+                UUID.randomUUID() + "@example.com",
+                "Victim",
+                encoder.encode("password-123"),
+                Role.ADMIN,
+                Instant.now()));
+        TokenPair pair = auth.login(victim.getEmail(), "password-123");
+        return new Fixture(actor, victim, pair.refreshToken());
+    }
+
+    /** Runs the refresh and the change at once: each may succeed or answer a 4xx, never a 500 or a deadlock. */
+    private void assertRaceIsClean(Fixture f, Runnable change) throws Exception {
+        CyclicBarrier start = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<Integer> refresh = pool.submit(() -> {
+                start.await();
+                try {
+                    auth.refresh(f.refreshToken());
+                    return 200;
+                } catch (BadCredentialsException e) {
+                    return 401;
+                }
+            });
+            Future<Integer> changed = pool.submit(() -> {
+                start.await();
+                try {
+                    change.run();
+                    return 200;
+                } catch (ApiException e) {
+                    return e.status().value();
+                }
+            });
+            assertThat(refresh.get(30, java.util.concurrent.TimeUnit.SECONDS)).isIn(200, 401);
+            assertThat(changed.get(30, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(200);
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     private Callable<Integer> attempt(CyclicBarrier start, User actor, User target, UserRequests.Update request) {

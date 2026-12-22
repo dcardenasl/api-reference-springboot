@@ -21,7 +21,6 @@ Aún no hay una versión en curso.
 
 ### v0.1: referencia Spring Boot
 
-- [ ] **SB-13-R: Sin interbloqueo entre refresh y cambios de admin.** Plan: [v0.1](docs/plan/2026-12-22-v0.1-implementacion.md). Depende de: SB-12-R. Archivos: `src/main/java/com/dcardenasl/apireference/user/`, `src/test/java/com/dcardenasl/apireference/user/`. Aceptación: (1) lockActiveAdmins is a native query using FOR NO KEY UPDATE, so it does not conflict with the FOR KEY SHARE that inserting a refresh token takes; demotions still serialize. Pruebas: `sh scripts/check.sh one UserServiceTest`. (2) LastAdminIT adds concurrent cases: an admin refreshes while being demoted, and while being deleted; neither side ends in 500 or a deadlock. Pruebas: `sh scripts/check.sh`. → `fix(user): avoid deadlock between refresh and admin changes [SB-13-R]`
 
 
 
