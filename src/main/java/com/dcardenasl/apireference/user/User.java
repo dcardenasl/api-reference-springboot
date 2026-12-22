@@ -83,4 +83,30 @@ public class User {
     public Instant getUpdatedAt() {
         return updatedAt;
     }
+
+    /** The email is stored in lowercase (domain rule). */
+    public void changeEmail(String email) {
+        this.email = email.toLowerCase(Locale.ROOT);
+    }
+
+    public void changeName(String name) {
+        this.name = name;
+    }
+
+    public void changePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public void changeRole(Role role) {
+        this.role = role;
+    }
+
+    public void changeActive(boolean active) {
+        this.active = active;
+    }
+
+    /** Stamps a successful update. */
+    public void touch(Instant now) {
+        this.updatedAt = now;
+    }
 }
