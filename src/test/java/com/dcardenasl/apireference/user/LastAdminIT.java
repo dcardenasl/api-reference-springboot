@@ -3,17 +3,22 @@ package com.dcardenasl.apireference.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.dcardenasl.apireference.auth.AuthService;
+import com.dcardenasl.apireference.auth.RefreshToken;
+import com.dcardenasl.apireference.auth.RefreshTokenRepository;
 import com.dcardenasl.apireference.auth.TokenPair;
 import com.dcardenasl.apireference.common.error.ApiException;
+import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +28,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -52,6 +59,15 @@ class LastAdminIT {
 
     @Autowired
     PasswordEncoder encoder;
+
+    @Autowired
+    RefreshTokenRepository refreshTokens;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
+
+    @Autowired
+    EntityManager entityManager;
 
     @Test
     void twoConcurrentMutualDemotionsLeaveOneAdminAndAnswer409ToTheOther() throws Exception {
@@ -107,6 +123,53 @@ class LastAdminIT {
             Fixture f = fixture();
             assertRaceIsClean(
                     f, () -> service.delete(f.actor().getId(), f.victim().getId()));
+        }
+    }
+
+    /**
+     * Deterministic guard for the lock mode: while one transaction holds lockActiveAdmins open, inserting a refresh
+     * token for a locked admin (FOR KEY SHARE on the user row) must not wait. With FOR UPDATE it would block until the
+     * 3 second lock_timeout and fail. The only waiting is that limit; there are no sleeps.
+     */
+    @Test
+    void insertingARefreshTokenForALockedAdminDoesNotWaitForTheLock() throws Exception {
+        Fixture f = fixture();
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> holder = pool.submit(() -> tx.executeWithoutResult(status -> {
+                users.lockActiveAdmins();
+                locked.countDown();
+                try {
+                    release.await(30, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }));
+            assertThat(locked.await(30, TimeUnit.SECONDS)).isTrue();
+            Future<?> insert = pool.submit(() -> tx.executeWithoutResult(status -> {
+                entityManager
+                        .createNativeQuery("set local lock_timeout = '3s'")
+                        .executeUpdate();
+                Instant now = Instant.now();
+                refreshTokens.saveAndFlush(new RefreshToken(
+                        f.victim().getId(),
+                        UUID.randomUUID(),
+                        "a".repeat(64),
+                        now,
+                        now.plusSeconds(3600)));
+            }));
+            try {
+                insert.get(15, TimeUnit.SECONDS);
+            } finally {
+                release.countDown();
+            }
+            holder.get(30, TimeUnit.SECONDS);
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
         }
     }
 
