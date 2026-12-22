@@ -150,16 +150,10 @@ class LastAdminIT {
             }));
             assertThat(locked.await(30, TimeUnit.SECONDS)).isTrue();
             Future<?> insert = pool.submit(() -> tx.executeWithoutResult(status -> {
-                entityManager
-                        .createNativeQuery("set local lock_timeout = '3s'")
-                        .executeUpdate();
+                entityManager.createNativeQuery("set local lock_timeout = '3s'").executeUpdate();
                 Instant now = Instant.now();
                 refreshTokens.saveAndFlush(new RefreshToken(
-                        f.victim().getId(),
-                        UUID.randomUUID(),
-                        "a".repeat(64),
-                        now,
-                        now.plusSeconds(3600)));
+                        f.victim().getId(), UUID.randomUUID(), "a".repeat(64), now, now.plusSeconds(3600)));
             }));
             try {
                 insert.get(15, TimeUnit.SECONDS);
