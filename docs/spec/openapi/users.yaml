@@ -160,7 +160,9 @@ paths:
       summary: Update a user
       description: >-
         Updates email, name, role, active or password, admin only. An admin cannot demote, deactivate or delete their
-        own account (409). Deactivating a user or changing their password revokes all their refresh tokens. An empty
+        own account (409). It also answers 409 when the change would leave no last active admin (demoting or
+        deactivating the last active admin), including concurrent requests: two simultaneous changes must not both
+        succeed. Deactivating a user or changing their password revokes all their refresh tokens. An empty
         object is a 422 on `body`.
       tags: [Users]
       requestBody:
@@ -193,7 +195,8 @@ paths:
       summary: Delete a user
       description: >-
         Permanently deletes a user, admin only, and revokes their refresh tokens. Their audit entries keep the
-        actor id. An admin cannot delete their own account (409).
+        actor id. An admin cannot delete their own account (409). The call also answers 409 rather than leave no last
+        active admin, including concurrent requests.
       tags: [Users]
       responses:
         '204':

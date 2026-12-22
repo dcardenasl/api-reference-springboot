@@ -1,6 +1,6 @@
 # Copia del contrato de api-reference-spec
 
-Copia de solo lectura del repo `api-reference-spec`, commit `1314bc1f8c972a92e0ffe627d23c109f3f81247c`. No la edites aquí: un cambio de contrato se hace
+Copia de solo lectura del repo `api-reference-spec`, commit `aa4b1bbdf6c839b343dbae208f6b718bd32d6a3c`. No la edites aquí: un cambio de contrato se hace
 en la spec y se vuelve a copiar. `openapi/` es la copia del contrato OpenAPI.
 
 ## Anexo A: contrato autoritativo de la API v1
@@ -176,7 +176,8 @@ La ruta `/users/me` se resuelve antes que `/users/{id}`. En `/users/{id}`, un va
 - `createUser`: admin crea; `Location` es `/api/v1/users/{id}`. No existe registro público.
 - `updateUser`: acepta `email`, `name`, `role`, `active`, `password`. Un admin no puede cambiar a `user`,
   desactivar ni borrar su **propia** cuenta: 409 con `type` de conflicto. Al desactivar o cambiar la contraseña de un
-  usuario se revocan todos sus refresh tokens.
+  usuario se revocan todos sus refresh tokens. Además, `updateUser` y `deleteUser` responden 409 antes de dejar al
+  sistema sin el último administrador activo, también con peticiones concurrentes.
 - `deleteUser`: borrado definitivo; revoca sus refresh tokens. Sus entradas de auditoría conservan el `actor_id`.
 - `getCurrentUser` devuelve al usuario del token. `updateCurrentUser` acepta `name`, `current_password` y
   `new_password`; para cambiar contraseña se exigen ambas, y `current_password` incorrecto es 422 con
@@ -206,7 +207,8 @@ La ruta `/users/me` se resuelve antes que `/users/{id}`. En `/users/{id}`, un va
 - `getJobResult`: 200 con `Content-Type: text/csv; charset=utf-8` y `Content-Disposition: attachment;
   filename="products-<job id>.csv"` si el job está `succeeded`; 409 si no (pendiente, en curso o fallido).
 - CSV según RFC 4180: fin de línea CRLF, UTF-8 sin BOM, campos con comas, comillas o saltos de línea entre comillas
-  dobles con las comillas duplicadas. Primera fila, exacta:
+  dobles con las comillas duplicadas. En las columnas de texto, un valor que empieza por `=`, `+`, `-`, `@`, tabulador o
+  CR lleva una comilla simple inicial (`'`) para que una hoja de cálculo no lo ejecute como fórmula. Primera fila, exacta:
   `id,sku,name,description,price_cents,category_id,stock,active,created_at,updated_at`. Una fila por producto que cumpla
   los filtros, ordenadas por `created_at` ascendente y luego `id`. `description` null se escribe vacío; `active` como
   `true` o `false`.
