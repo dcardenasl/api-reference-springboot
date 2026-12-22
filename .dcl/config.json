@@ -11,8 +11,8 @@
   },
   "manifiestos": [],
   "comandos": {
-    "rapido": "",
-    "completo": "",
+    "rapido": "sh scripts/check.sh",
+    "completo": "sh scripts/check.sh",
     "build": ""
   },
   "changelog": "CHANGELOG.md",
