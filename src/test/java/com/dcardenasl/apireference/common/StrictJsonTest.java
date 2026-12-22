@@ -31,7 +31,9 @@ class StrictJsonTest {
     }
 
     private ResultActions patchItem(String body) throws Exception {
-        return mvc.perform(patch("/probe/items/" + ID).contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(patch("/probe/items/" + ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     @Test

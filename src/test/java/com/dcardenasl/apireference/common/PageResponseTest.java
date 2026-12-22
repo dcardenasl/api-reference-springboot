@@ -144,9 +144,13 @@ class PageResponseTest {
 
     @Test
     void totalPagesIsCeiling() {
-        assertThat(PageResponse.of(List.of(), parse(null, "10", null, null), 21, "/p", null).meta().totalPages())
+        assertThat(PageResponse.of(List.of(), parse(null, "10", null, null), 21, "/p", null)
+                        .meta()
+                        .totalPages())
                 .isEqualTo(3);
-        assertThat(PageResponse.of(List.of(), parse(null, "10", null, null), 20, "/p", null).meta().totalPages())
+        assertThat(PageResponse.of(List.of(), parse(null, "10", null, null), 20, "/p", null)
+                        .meta()
+                        .totalPages())
                 .isEqualTo(2);
     }
 
@@ -161,7 +165,10 @@ class PageResponseTest {
 
     @Test
     void serializedResponseFollowsAnnexShape() throws Exception {
-        mvc.perform(get("/probe/list").param("page", "2").param("per_page", "10").param("role", "admin"))
+        mvc.perform(get("/probe/list")
+                        .param("page", "2")
+                        .param("per_page", "10")
+                        .param("role", "admin"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").isArray())
                 .andExpect(jsonPath("$.meta.page").value(2))

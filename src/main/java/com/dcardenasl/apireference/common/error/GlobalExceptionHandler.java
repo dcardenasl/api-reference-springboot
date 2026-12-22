@@ -92,9 +92,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         Throwable cause = ex.getCause();
         if (cause instanceof PropertyBindingException unknown) {
             String name = unknown.getPropertyName();
-            return respond(Problem.validation(List.of(FieldError.of(jsonPath(unknown, name), FieldError.UNKNOWN_FIELD))));
+            return respond(
+                    Problem.validation(List.of(FieldError.of(jsonPath(unknown, name), FieldError.UNKNOWN_FIELD))));
         }
-        if (cause instanceof MismatchedInputException mismatch && !mismatch.getPath().isEmpty()) {
+        if (cause instanceof MismatchedInputException mismatch
+                && !mismatch.getPath().isEmpty()) {
             String code = mismatch instanceof InvalidFormatException invalid
                             && invalid.getTargetType() != null
                             && invalid.getTargetType().isEnum()
@@ -110,9 +112,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         List<FieldError> errors = new ArrayList<>();
         for (ObjectError error : ex.getBindingResult().getAllErrors()) {
-            String field = error instanceof org.springframework.validation.FieldError fe
-                    ? toSnakeCase(fe.getField())
-                    : "body";
+            String field =
+                    error instanceof org.springframework.validation.FieldError fe ? toSnakeCase(fe.getField()) : "body";
             errors.add(FieldError.of(field, codeOf(error)));
         }
         return respond(Problem.validation(errors));
@@ -132,7 +133,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @Override
     protected ResponseEntity<Object> handleMissingServletRequestParameter(
-            MissingServletRequestParameterException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+            MissingServletRequestParameterException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
         return respond(Problem.validation(List.of(FieldError.of(ex.getParameterName(), FieldError.REQUIRED))));
     }
 
@@ -195,8 +199,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return switch (constraint) {
             case "NotNull", "NotBlank", "NotEmpty" -> FieldError.REQUIRED;
             case "Size", "Length" -> sizeCode(error);
-            case "Min", "Max", "DecimalMin", "DecimalMax", "Range", "Positive", "PositiveOrZero", "Negative",
-                    "NegativeOrZero", "Digits" -> FieldError.OUT_OF_RANGE;
+            case "Min",
+                    "Max",
+                    "DecimalMin",
+                    "DecimalMax",
+                    "Range",
+                    "Positive",
+                    "PositiveOrZero",
+                    "Negative",
+                    "NegativeOrZero",
+                    "Digits" -> FieldError.OUT_OF_RANGE;
             case "Email", "Pattern", "URL", "UUID" -> FieldError.INVALID_FORMAT;
             default -> FieldError.INVALID_VALUE;
         };

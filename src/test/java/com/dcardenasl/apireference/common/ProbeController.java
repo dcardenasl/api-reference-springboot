@@ -2,6 +2,7 @@ package com.dcardenasl.apireference.common;
 
 import com.dcardenasl.apireference.common.web.ListQuery;
 import com.dcardenasl.apireference.common.web.PageResponse;
+import com.dcardenasl.apireference.common.web.Patch;
 import com.dcardenasl.apireference.common.web.PatchSupport;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -10,9 +11,9 @@ import jakarta.validation.constraints.Size;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import com.dcardenasl.apireference.common.web.Patch;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,7 +28,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/probe")
 class ProbeController {
 
-    record Item(@NotBlank @Size(min = 2, max = 5) String name, @Min(0) Integer priceCents) {}
+    record Item(
+            @NotBlank @Size(min = 2, max = 5) String name,
+            @Min(0) Integer priceCents) {}
 
     record Counter(int amount) {}
 
@@ -54,8 +57,17 @@ class ProbeController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("name_present", PatchSupport.isPresent(patch.name()));
         out.put("description_present", PatchSupport.isPresent(patch.description()));
-        out.put("description_null", PatchSupport.isPresent(patch.description()) && patch.description().isNull());
+        out.put(
+                "description_null",
+                PatchSupport.isPresent(patch.description())
+                        && patch.description().isNull());
         return out;
+    }
+
+    @GetMapping("/admin")
+    @PreAuthorize("hasRole('ADMIN')")
+    Map<String, String> admin() {
+        return Map.of("area", "admin");
     }
 
     @GetMapping("/boom")

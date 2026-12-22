@@ -54,7 +54,8 @@ public record ListQuery(int page, int perPage, List<SortOrder> sort, String sort
         if (!field.equals("id")) {
             order.add(new SortOrder("id", false));
         }
-        return new ListQuery(pageNumber, size, List.copyOf(order), sort == null || sort.isEmpty() ? null : sort, search);
+        return new ListQuery(
+                pageNumber, size, List.copyOf(order), sort == null || sort.isEmpty() ? null : sort, search);
     }
 
     private static int parseInt(String name, String raw, int fallback, int min, int max, List<FieldError> errors) {

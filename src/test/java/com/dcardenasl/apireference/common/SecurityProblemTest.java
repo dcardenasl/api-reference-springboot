@@ -47,7 +47,10 @@ class SecurityProblemTest {
                 .handle(new MockHttpServletRequest(), response, new AccessDeniedException("no"));
         assertThat(response.getStatus()).isEqualTo(403);
         assertThat(response.getContentType()).startsWith("application/problem+json");
-        assertThat(jsonMapper.readTree(response.getContentAsString()).get("type").asString())
+        assertThat(jsonMapper
+                        .readTree(response.getContentAsString())
+                        .get("type")
+                        .asString())
                 .isEqualTo("urn:api-reference:problem:forbidden");
     }
 }
