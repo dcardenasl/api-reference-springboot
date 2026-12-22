@@ -1,0 +1,7 @@
+aviso [R8] sin registro de estado: consistencia fila/registro pendiente de la migración (DCL-REG-5)
+doc-check: todo en orden
+doc-check exit 0
+check-docs readme exit 0
+check-docs license exit 0
+check-docs community exit 0
+check-docs adr exit 0

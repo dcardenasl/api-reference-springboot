@@ -1,0 +1,1 @@
+PATCH email empty: {"type":"urn:api-reference:problem:validation-error","title":"Validation failed","status":422,"detail":"One or more fields are invalid.","errors":[{"field":"email","code":"invalid_format","message":"The value has an invalid format."}]} [422]
