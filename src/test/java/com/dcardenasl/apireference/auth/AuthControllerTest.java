@@ -46,6 +46,10 @@ class AuthControllerTest {
         return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
+    private String access() {
+        return issuer.issue(new User("a@example.com", "A", "hash", Role.USER, Instant.now()));
+    }
+
     private static String login(String email, String password) {
         return "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}";
     }
@@ -104,16 +108,11 @@ class AuthControllerTest {
     }
 
     @Test
-    void logoutWithOnlyTheRefreshTokenIs204WithNoBody() throws Exception {
-        send("/api/v1/auth/logout", "{\"refresh_token\":\"abc\"}")
-                .andExpect(status().isNoContent())
-                .andExpect(content().string(""));
-        verify(service).logout("abc");
-    }
-
-    @Test
     void logoutWithoutARefreshTokenIs422() throws Exception {
-        send("/api/v1/auth/logout", "{}")
+        mvc.perform(post("/api/v1/auth/logout")
+                        .header("Authorization", "Bearer " + access())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errors[?(@.field=='refresh_token' && @.code=='required')]")
                         .isNotEmpty());
@@ -121,9 +120,8 @@ class AuthControllerTest {
 
     @Test
     void logoutWithAccessTokenIs204WithNoBody() throws Exception {
-        String access = issuer.issue(new User("a@example.com", "A", "hash", Role.USER, Instant.now()));
         mvc.perform(post("/api/v1/auth/logout")
-                        .header("Authorization", "Bearer " + access)
+                        .header("Authorization", "Bearer " + access())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refresh_token\":\"abc\"}"))
                 .andExpect(status().isNoContent())

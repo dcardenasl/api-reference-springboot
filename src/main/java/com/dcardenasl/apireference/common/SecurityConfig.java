@@ -37,7 +37,7 @@ public class SecurityConfig {
         return http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a.requestMatchers(
-                                "/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout")
+                                "/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/refresh")
                         .permitAll()
                         .anyRequest()
                         .authenticated())
