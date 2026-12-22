@@ -21,7 +21,6 @@ Aún no hay una versión en curso.
 
 ### v0.1: referencia Spring Boot
 
-- [ ] **SB-7-R: Exportación asíncrona.** Plan: [v0.1](docs/plan/2026-12-22-v0.1-implementacion.md). Depende de: SB-6-R. Archivos: `src/main/java/com/dcardenasl/apireference/export/`, `src/main/java/com/dcardenasl/apireference/common/`, `src/test/java/com/dcardenasl/apireference/export/`, `src/test/java/com/dcardenasl/apireference/common/`, `src/main/resources/`. Aceptación: (1) POST products/exports answers 202 with Location; a job is visible only to its owner or an admin; result is 409 until succeeded. Pruebas: `sh scripts/check.sh one ExportControllerTest`. (2) A scheduled worker claims pending jobs with SKIP LOCKED, writes the RFC 4180 CSV of Annex A.6 and marks stale running jobs failed. Pruebas: `sh scripts/check.sh one ExportWorkerTest`. → `feat(export): add asynchronous product export [SB-7-R]`
 
 ## Versiones planificadas
 
