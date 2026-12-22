@@ -21,6 +21,8 @@ Aún no hay una versión en curso.
 
 ### v0.1: referencia Spring Boot
 
+- [ ] **SB-14-R: Prueba determinista del bloqueo de admins.** Plan: [v0.1](docs/plan/2026-12-22-v0.1-implementacion.md). Depende de: SB-13-R. Archivos: `src/test/java/com/dcardenasl/apireference/user/LastAdminIT.java`. Aceptación: (1) Add an IT where one transaction holds lockActiveAdmins open while a second, with a 3 second limit, inserts a refresh token for a locked admin and must finish; with FOR UPDATE it would time out. No sleeps beyond that limit. Pruebas: `sh scripts/check.sh`. → `test(user): prove admin locks do not block token issuance [SB-14-R]`
+
 
 
 
