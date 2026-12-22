@@ -11,6 +11,8 @@ Preparar el plan de la versión v0.1 en `docs/plan/`.
 
 Aún no hay una versión en curso.
 
+- [ ] **SB-1: Base de datos, salud y configuración.** Plan: [v0.1](docs/plan/2026-12-22-v0.1-implementacion.md). Depende de: nada. Archivos: `compose.yaml`, `src/main/resources/`, `src/main/java/com/dcardenasl/apireference/health/`, `src/main/java/com/dcardenasl/apireference/common/`, `src/test/java/com/dcardenasl/apireference/health/`, `src/test/java/com/dcardenasl/apireference/common/`. Aceptación: (1) V1__init.sql creates users, refresh_tokens, categories, products, audit_entries and jobs as the plan schema says; compose.yaml runs postgres:19; settings come from the A.7 variables. Pruebas: `sh scripts/check.sh one SchemaMigrationTest`. (2) GET /api/v1/health returns 200 with status ok and needs no token. Pruebas: `sh scripts/check.sh one HealthControllerTest`. → `feat: add database schema health and configuration [SB-1]`
+
 ## Versiones planificadas
 
 Las versiones aprobadas cuyo plan está listo pueden tener una cola preparada aquí. No es ejecutable hasta que David apruebe iniciar la versión y se cumplan sus dependencias.
