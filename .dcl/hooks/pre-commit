@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# dcl-managed-hook: pre-commit
+# Ejecuta las comprobaciones rapidas del perfil (.dcl/pre-commit.sh) si existe,
+# mas dcl doc-check cuando se tocan documentos de proceso.
+set -euo pipefail
+
+# Encadena el hook propio del proyecto (respaldado como <hook>.local por el instalador).
+__LOCAL="$(dirname "${BASH_SOURCE[0]}")/pre-commit.local"
+if [ -x "$__LOCAL" ]; then "$__LOCAL" "$@"; fi
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+# Bloquea commits directos en main (excepto el commit inicial)
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || echo '')"
+if [ "$branch" = "main" ] && git rev-parse --verify HEAD >/dev/null 2>&1; then
+  echo "pre-commit: no se commitea en main. Cambia a dev." >&2
+  exit 1
+fi
+
+# ADR 0025 (enmienda 2026-12-03): TASKS.md y las notas de cierre solo los escribe un comando de dcl, que exporta
+# DCL_ESCRITURA=dcl. Un commit a mano que los toque se rechaza, para que no abra huecos entre fila, archivo y registro.
+if [ "${DCL_ESCRITURA:-}" != "dcl" ] && git diff --cached --name-only | grep -Eq '^(TASKS\.md|docs/tareas/cierres-con-limite\.md)$'; then
+  echo "pre-commit: TASKS.md y docs/tareas/cierres-con-limite.md solo se cambian con comandos de dcl (ADR 0025)." >&2
+  exit 1
+fi
+
+# H2: en dev, un squash o merge solo lo hace el integrador, que deja su testigo; a mano no.
+if [ "$branch" = "dev" ]; then
+  if [ -f "$(git rev-parse --git-path SQUASH_MSG)" ] || [ -f "$(git rev-parse --git-path MERGE_HEAD)" ]; then
+    if [ ! -f "$(git rev-parse --git-path dcl-integracion)" ]; then
+      echo "pre-commit: la integración a dev se hace solo con ./dcl worktree integrar --aplicar (H2); no hagas squash ni merge a mano en dev." >&2
+      exit 1
+    fi
+  fi
+fi
+
+# ADR 0033: mientras una integración tiene el cerrojo de dev, un commit directo se rechaza de inmediato (sin esperar,
+# para no retener index.lock). El integrador se identifica con DCL_INTEGRADOR = pid de su cerrojo.
+if [ "$branch" = "dev" ]; then
+  python3 - "$(git rev-parse --git-common-dir)" <<'PY' || exit 1
+import fcntl, os, sys
+comun = sys.argv[1]
+try:
+    dueno = open(os.path.join(comun, "dcl-dev.owner"), encoding="utf-8").read().strip()
+except OSError:
+    dueno = ""
+if os.environ.get("DCL_INTEGRADOR") and os.environ.get("DCL_INTEGRADOR") == dueno:
+    sys.exit(0)
+with open(os.path.join(comun, "dcl-dev.lock"), "a+", encoding="utf-8") as cerrojo:
+    try:
+        fcntl.flock(cerrojo.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("pre-commit: integración en curso en dev; reintenta cuando termine (ADR 0033).", file=sys.stderr)
+        sys.exit(1)
+    fcntl.flock(cerrojo.fileno(), fcntl.LOCK_UN)
+PY
+fi
+
+if [ -x .dcl/pre-commit.sh ]; then
+  .dcl/pre-commit.sh
+fi
+
+if git diff --cached --name-only | grep -Eq '^(ROADMAP|TASKS|ARCHIVES)\.md$|^docs/(plan|adr|verification)/'; then
+  if command -v dcl >/dev/null 2>&1; then
+    dcl doc-check --root "$root"
+  elif [ -f .dcl/dcl.py ]; then
+    python3 .dcl/dcl.py doc-check --root "$root"
+  fi
+fi
+exit 0

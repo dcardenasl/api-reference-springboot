@@ -1,0 +1,10 @@
+.DS_Store
+/target/
+/.m2/
+/.env
+/.dcl/eventos/
+/.dcl/etapas/
+/.dcl/qa-reservas/
+/.dcl/qa-locks/
+/.dcl/resultados/
+/.dcl/verificacion/

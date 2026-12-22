@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# dcl-managed-hook: pre-push
+# Rechaza push directo a main (escape consciente: ALLOW_MAIN_PUSH=1) y workflows que gasten CI
+# fuera de PR a main y tags (regla 12; escape consciente: ALLOW_CI_TRIGGERS=1).
+set -euo pipefail
+
+# Encadena el hook propio del proyecto (respaldado como <hook>.local por el instalador).
+__LOCAL="$(dirname "${BASH_SOURCE[0]}")/pre-push.local"
+
+input="$(cat)"
+if [ -x "$__LOCAL" ]; then printf '%s\n' "$input" | "$__LOCAL" "$@"; fi
+
+if [ "${ALLOW_CI_TRIGGERS:-0}" != "1" ] && [ -f .dcl/dcl.py ] && [ -d .github/workflows ]; then
+  if ! python3 .dcl/dcl.py workflow-check --root . >&2; then
+    echo "pre-push: un workflow dispara CI fuera de PR a main y tags de release (regla 12)." >&2
+    echo "  (escape deliberado: ALLOW_CI_TRIGGERS=1 git push ...)" >&2
+    exit 1
+  fi
+fi
+
+[ "${ALLOW_MAIN_PUSH:-0}" = "1" ] && exit 0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main)
+      echo "pre-push: push directo a main bloqueado. Trabaja en dev y abre el PR con el flujo de release." >&2
+      echo "  (escape deliberado: ALLOW_MAIN_PUSH=1 git push ...)" >&2
+      exit 1
+      ;;
+  esac
+done <<< "$input"
+exit 0
