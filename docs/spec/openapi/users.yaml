@@ -1,0 +1,388 @@
+openapi: 3.1.0
+info:
+  title: API Reference users
+  version: 0.1.0
+  description: User management and the current profile.
+  contact:
+    name: API Reference
+    url: https://github.com/dcardenasl/api-reference-spec
+paths:
+  /api/v1/users:
+    get:
+      operationId: listUsers
+      summary: List users
+      description: >-
+        Lists users, admin only. Filters by role and active flag; `q` searches email and name. Sorting accepts
+        email, name and created_at, with a `-` prefix for descending; the default is `-created_at`. Ties break by
+        id ascending.
+      tags: [Users]
+      parameters:
+        - $ref: './common.yaml#/components/parameters/PageParam'
+        - $ref: './common.yaml#/components/parameters/PerPageParam'
+        - $ref: './common.yaml#/components/parameters/QParam'
+        - name: role
+          in: query
+          description: Only users with this role.
+          required: false
+          schema:
+            type: string
+            enum: [admin, user]
+        - name: active
+          in: query
+          description: Only users with this active flag.
+          required: false
+          schema:
+            type: boolean
+        - name: sort
+          in: query
+          description: Sort order; a `-` prefix means descending.
+          required: false
+          schema:
+            type: string
+            enum: [email, -email, name, -name, created_at, -created_at]
+            default: -created_at
+      responses:
+        '200':
+          description: A page of users.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserList'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+    post:
+      operationId: createUser
+      summary: Create a user
+      description: >-
+        Creates an account, admin only; there is no public registration. The email is stored in lowercase and must be
+        unique ignoring case, otherwise 409. The response carries `Location` with `/api/v1/users/{id}`.
+      tags: [Users]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: User created.
+          headers:
+            Location:
+              description: Path of the created user.
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+  /api/v1/users/me:
+    get:
+      operationId: getCurrentUser
+      summary: Get the current user
+      description: >-
+        Returns the user of the access token, for any role. The path `me` takes priority over `/users/{id}`.
+      tags: [Users]
+      responses:
+        '200':
+          description: The current user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+    patch:
+      operationId: updateCurrentUser
+      summary: Update the current user
+      description: >-
+        Updates the name and the password of the user of the access token. Changing the password requires both
+        `current_password` and `new_password`; a wrong current password is a 422 on `current_password` with code
+        `invalid_value`. Role, email and active cannot be changed here and are rejected as unknown fields. An empty
+        object is a 422 on `body`.
+      tags: [Users]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserSelfUpdate'
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+  /api/v1/users/{id}:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/IdPath'
+    get:
+      operationId: getUser
+      summary: Get a user
+      description: Returns one user, admin only. An identifier that is not a valid UUID is reported as not found.
+      tags: [Users]
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+    patch:
+      operationId: updateUser
+      summary: Update a user
+      description: >-
+        Updates email, name, role, active or password, admin only. An admin cannot demote, deactivate or delete their
+        own account (409). Deactivating a user or changing their password revokes all their refresh tokens. An empty
+        object is a 422 on `body`.
+      tags: [Users]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+    delete:
+      operationId: deleteUser
+      summary: Delete a user
+      description: >-
+        Permanently deletes a user, admin only, and revokes their refresh tokens. Their audit entries keep the
+        actor id. An admin cannot delete their own account (409).
+      tags: [Users]
+      responses:
+        '204':
+          description: User deleted.
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+components:
+  schemas:
+    User:
+      type: object
+      additionalProperties: false
+      description: A user account. The password is never returned.
+      required: [id, email, name, role, active, created_at, updated_at]
+      properties:
+        id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Email in lowercase.
+          examples:
+            - ana@example.com
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Display name.
+          examples:
+            - Ana Pérez
+        role:
+          type: string
+          enum: [admin, user]
+          description: Role of the user.
+        active:
+          type: boolean
+          description: Whether the user can sign in.
+        created_at:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+        updated_at:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+      examples:
+        - id: 3f2b8c1e-6a4d-4e2b-9c1a-7d5e0f8a1b2c
+          email: ana@example.com
+          name: Ana Pérez
+          role: user
+          active: true
+          created_at: '2026-12-21T15:04:05Z'
+          updated_at: '2026-12-21T15:04:05Z'
+    UserCreate:
+      type: object
+      additionalProperties: false
+      description: Fields to create a user.
+      required: [email, name, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Unique ignoring case; stored in lowercase.
+          examples:
+            - ana@example.com
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 1 to 100 characters after trimming whitespace.
+          examples:
+            - Ana Pérez
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          description: Input only; never returned or audited.
+          examples:
+            - correct-horse-battery
+        role:
+          type: string
+          enum: [admin, user]
+          default: user
+          description: Role of the new user.
+      examples:
+        - email: ana@example.com
+          name: Ana Pérez
+          password: correct-horse-battery
+          role: user
+    UserUpdate:
+      type: object
+      additionalProperties: false
+      description: Fields an admin can change; at least one is required.
+      minProperties: 1
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: New email, unique ignoring case.
+          examples:
+            - ana.perez@example.com
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: New display name.
+          examples:
+            - Ana Pérez Soto
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          description: New password; revokes the refresh tokens of the user.
+          examples:
+            - another-long-passphrase
+        role:
+          type: string
+          enum: [admin, user]
+          description: New role.
+        active:
+          type: boolean
+          description: Whether the user can sign in.
+      examples:
+        - name: Ana Pérez Soto
+          active: false
+    UserSelfUpdate:
+      type: object
+      additionalProperties: false
+      description: Fields a user can change on their own profile; at least one is required.
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: New display name.
+          examples:
+            - Ana Pérez Soto
+        current_password:
+          type: string
+          maxLength: 128
+          description: Current password; required together with `new_password`.
+          examples:
+            - correct-horse-battery
+        new_password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          description: New password; required together with `current_password`.
+          examples:
+            - another-long-passphrase
+      examples:
+        - name: Ana Pérez Soto
+    UserList:
+      type: object
+      additionalProperties: false
+      description: A page of users.
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          description: Users of the page.
+          items:
+            $ref: '#/components/schemas/User'
+        meta:
+          $ref: './common.yaml#/components/schemas/PaginationMeta'
+        links:
+          $ref: './common.yaml#/components/schemas/PaginationLinks'
+      examples:
+        - data:
+            - id: 3f2b8c1e-6a4d-4e2b-9c1a-7d5e0f8a1b2c
+              email: ana@example.com
+              name: Ana Pérez
+              role: user
+              active: true
+              created_at: '2026-12-21T15:04:05Z'
+              updated_at: '2026-12-21T15:04:05Z'
+          meta:
+            page: 1
+            per_page: 20
+            total: 1
+            total_pages: 1
+          links:
+            self: /api/v1/users?page=1&per_page=20
+            first: /api/v1/users?page=1&per_page=20
+            prev: null
+            next: null
+            last: /api/v1/users?page=1&per_page=20
