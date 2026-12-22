@@ -23,3 +23,7 @@ Cierre con límite: queued without a version heading; replaced by SB-5-R, nothin
 ## SB-6
 
 Cierre con límite: queued without a version heading; replaced by SB-6-R, nothing was built. La aceptación sigue pendiente.
+
+## SB-7
+
+Cierre con límite: queued without a version heading; replaced by SB-7-R, nothing was built. La aceptación sigue pendiente.
