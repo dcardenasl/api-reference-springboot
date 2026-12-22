@@ -6,10 +6,15 @@ import com.dcardenasl.apireference.category.Category;
 import com.dcardenasl.apireference.category.CategoryRepository;
 import com.dcardenasl.apireference.product.Product;
 import com.dcardenasl.apireference.product.ProductRepository;
+import com.dcardenasl.apireference.product.ProductService;
 import com.dcardenasl.apireference.user.Role;
 import com.dcardenasl.apireference.user.User;
 import com.dcardenasl.apireference.user.UserRepository;
+import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -19,7 +24,9 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Slice;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -60,6 +67,12 @@ class ExportWorkerIT {
     @Autowired
     TransactionTemplate tx;
 
+    @Autowired
+    ProductService productService;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
+
     private UUID owner() {
         User user = users.save(new User(UUID.randomUUID() + "@example.com", "Owner", "hash", Role.USER, Instant.now()));
         return user.getId();
@@ -87,6 +100,63 @@ class ExportWorkerIT {
                 .isEqualTo(ProductCsv.HEADER + "\r\n" + keyboard.getId() + "," + sku
                         + ",Mechanical keyboard,\"Tenkeyless, \"\"brown\"\" switches\",8990," + category.getId()
                         + ",25,true,2026-12-21T15:04:05Z,2026-12-21T15:04:05Z\r\n");
+    }
+
+    private static List<UUID> ids(Slice<Product> slice) {
+        return slice.getContent().stream().map(Product::getId).toList();
+    }
+
+    @Test
+    void deletingARowAlreadyReadNeverSkipsOrRepeatsAProductOnTheNextPage() {
+        Category category = categories.save(new Category("Paged-" + UUID.randomUUID(), null, Instant.now()));
+        Instant t1 = Instant.parse("2026-12-21T10:00:00Z");
+        Instant t2 = Instant.parse("2026-12-21T11:00:00Z");
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        List<Product> rows = new ArrayList<>();
+        // Two share a created_at so the id tie-break is what orders them.
+        rows.add(products.save(new Product("A-" + tag, "A", null, 1, category.getId(), 1, true, t1)));
+        rows.add(products.save(new Product("B-" + tag, "B", null, 1, category.getId(), 1, true, t1)));
+        rows.add(products.save(new Product("C-" + tag, "C", null, 1, category.getId(), 1, true, t2)));
+        rows.add(products.save(new Product("D-" + tag, "D", null, 1, category.getId(), 1, true, t2)));
+        rows.add(products.save(new Product("E-" + tag, "E", null, 1, category.getId(), 1, true, t2)));
+        // Postgres orders uuids as unsigned bytes, which is the order of their lowercase hex text.
+        rows.sort(Comparator.comparing(Product::getCreatedAt)
+                .thenComparing(product -> product.getId().toString()));
+
+        Slice<Product> first = productService.listForExport(category.getId(), null, null, 2);
+        assertThat(ids(first)).containsExactly(rows.get(0).getId(), rows.get(1).getId());
+        assertThat(first.hasNext()).isTrue();
+
+        // A concurrent delete of a row already exported: an offset would now skip rows.get(2).
+        products.deleteById(rows.get(0).getId());
+        Slice<Product> second = productService.listForExport(category.getId(), null, rows.get(1), 2);
+        assertThat(ids(second)).containsExactly(rows.get(2).getId(), rows.get(3).getId());
+
+        // Deleting the cursor row itself must not repeat or skip either.
+        products.deleteById(rows.get(3).getId());
+        Slice<Product> third = productService.listForExport(category.getId(), null, rows.get(3), 2);
+        assertThat(ids(third)).containsExactly(rows.get(4).getId());
+        assertThat(third.hasNext()).isFalse();
+    }
+
+    @Test
+    void aJobLeftPendingBeforeARestartIsCompletedByANewWorkerReadingOnlyTheDatabase() {
+        jdbc.update("update jobs set status = 'failed' where status = 'pending'");
+        Category category = categories.save(new Category("Restart-" + UUID.randomUUID(), null, Instant.now()));
+        String sku = "RS-" + UUID.randomUUID().toString().substring(0, 8);
+        products.save(new Product(
+                sku, "Survivor", null, 100, category.getId(), 1, true, Instant.parse("2026-12-21T15:04:05Z")));
+        // The job exists only as a row: no worker instance ever saw it, as after a process restart.
+        Job job =
+                jobs.save(new Job(owner(), category.getId(), true, Instant.now().minusSeconds(60)));
+        assertThat(jobs.findById(job.getId()).orElseThrow().getStatus()).isEqualTo(JobStatus.PENDING);
+
+        ExportWorker restarted = new ExportWorker(jobs, productService, transactionManager, Clock.systemUTC(), 300);
+        assertThat(restarted.runOnce()).isEqualTo(1);
+
+        Job done = jobs.findById(job.getId()).orElseThrow();
+        assertThat(done.getStatus()).isEqualTo(JobStatus.SUCCEEDED);
+        assertThat(done.getResult()).contains(sku).contains("Survivor");
     }
 
     @Test

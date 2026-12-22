@@ -52,11 +52,15 @@ public class ProductService {
         return products.findAll(matching(query, filter), query.pageable()).map(ProductView::of);
     }
 
-    /** For the export feature: one page of products, oldest first, optionally by category and active flag. */
+    /**
+     * For the export feature: one page of products, oldest first, optionally by category and active flag. Pages by
+     * keyset: only rows after {@code after} in (created_at, id) order (null for the first page), so a delete while
+     * the export runs never skips or repeats a row.
+     */
     @Transactional(readOnly = true)
-    public Slice<Product> listForExport(UUID categoryId, Boolean active, int page, int size) {
+    public Slice<Product> listForExport(UUID categoryId, Boolean active, Product after, int size) {
         Sort order = Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
-        return products.findAll(exportFilter(categoryId, active), PageRequest.of(page, size, order));
+        return products.findAll(exportFilter(categoryId, active, after), PageRequest.of(0, size, order));
     }
 
     @Transactional(readOnly = true)
@@ -187,9 +191,16 @@ public class ProductService {
         return fields;
     }
 
-    private static Specification<Product> exportFilter(UUID categoryId, Boolean active) {
+    private static Specification<Product> exportFilter(UUID categoryId, Boolean active, Product after) {
         return (root, query, cb) -> {
             List<Predicate> all = new ArrayList<>();
+            if (after != null) {
+                all.add(cb.or(
+                        cb.greaterThan(root.<java.time.Instant>get("createdAt"), after.getCreatedAt()),
+                        cb.and(
+                                cb.equal(root.get("createdAt"), after.getCreatedAt()),
+                                cb.greaterThan(root.<UUID>get("id"), after.getId()))));
+            }
             if (categoryId != null) {
                 all.add(cb.equal(root.get("categoryId"), categoryId));
             }

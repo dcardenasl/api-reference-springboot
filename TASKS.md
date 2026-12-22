@@ -21,7 +21,6 @@ Aún no hay una versión en curso.
 
 ### v0.1: referencia Spring Boot
 
-- [ ] **SB-11-R: Defectos de la revisión de v0.1.** Plan: [v0.1](docs/plan/2026-12-22-v0.1-implementacion.md). Depende de: SB-10-R. Archivos: `src/main/java/com/dcardenasl/apireference/`, `src/test/java/com/dcardenasl/apireference/`. Aceptación: (1) PATCH of a user with an empty or blank email answers 422 invalid_format on email and keeps the stored email, like create. Pruebas: `sh scripts/check.sh one UserControllerTest`. (2) The CSV export never skips or repeats a product when another is deleted while it runs: it pages by (created_at, id) after the last row, not by offset. Pruebas: `sh scripts/check.sh one ExportWorkerTest`. (3) A job left pending before a restart is completed by a newly built worker reading only the database; ExportWorkerTest builds a new instance and proves it. Pruebas: `sh scripts/check.sh one ExportWorkerTest`. → `fix: reject blank emails and export by keyset [SB-11-R]`
 
 
 

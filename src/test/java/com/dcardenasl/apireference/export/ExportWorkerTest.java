@@ -39,9 +39,8 @@ class ExportWorkerTest {
             jobs, products, mock(PlatformTransactionManager.class), Clock.fixed(NOW, ZoneOffset.UTC), 300);
 
     private void productsAre(List<Product> rows) {
-        when(products.listForExport(any(), any(), anyInt(), anyInt()))
-                .thenAnswer(
-                        call -> new SliceImpl<>(rows, PageRequest.of(call.getArgument(2), call.getArgument(3)), false));
+        when(products.listForExport(any(), any(), any(), anyInt()))
+                .thenAnswer(call -> new SliceImpl<>(rows, PageRequest.of(0, call.getArgument(3)), false));
     }
 
     private static Product product(String description) {
@@ -79,6 +78,47 @@ class ExportWorkerTest {
     }
 
     @Test
+    void theNextPageStartsAfterTheLastRowOfThePreviousOneNotAtAnOffset() {
+        Job job = new Job(OWNER, null, null, NOW);
+        when(jobs.claimNextPending()).thenReturn(Optional.of(job)).thenReturn(Optional.empty());
+        List<Product> first = new java.util.ArrayList<>();
+        for (int i = 0; i < 500; i++) {
+            first.add(product("p" + i));
+        }
+        Product lastOfFirst = first.get(499);
+        Product second = product("second");
+        when(products.listForExport(any(), any(), eq(null), anyInt()))
+                .thenReturn(new SliceImpl<>(first, PageRequest.of(0, 500), true));
+        when(products.listForExport(any(), any(), eq(lastOfFirst), anyInt()))
+                .thenReturn(new SliceImpl<>(List.of(second), PageRequest.of(0, 500), false));
+
+        worker.runOnce();
+
+        ArgumentCaptor<String> csv = ArgumentCaptor.forClass(String.class);
+        verify(jobs).markSucceeded(eq(job.getId()), csv.capture(), eq(NOW));
+        assertThat(csv.getValue().split("\r\n")).hasSize(502);
+        verify(products).listForExport(any(), any(), eq(lastOfFirst), anyInt());
+    }
+
+    @Test
+    void aJobLeftPendingBeforeARestartIsCompletedByANewWorkerReadingOnlyTheDatabase() {
+        Job job = new Job(OWNER, CATEGORY, true, NOW.minusSeconds(60));
+        when(jobs.claimNextPending()).thenReturn(Optional.of(job)).thenReturn(Optional.empty());
+        productsAre(List.of(product("after restart")));
+
+        ExportWorker restarted = new ExportWorker(
+                jobs, products, mock(PlatformTransactionManager.class), Clock.fixed(NOW, ZoneOffset.UTC), 300);
+
+        assertThat(restarted.runOnce()).isEqualTo(1);
+
+        assertThat(job.getStatus()).isEqualTo(JobStatus.RUNNING);
+        verify(products).listForExport(eq(CATEGORY), eq(true), eq(null), anyInt());
+        ArgumentCaptor<String> csv = ArgumentCaptor.forClass(String.class);
+        verify(jobs).markSucceeded(eq(job.getId()), csv.capture(), eq(NOW));
+        assertThat(csv.getValue()).contains("after restart");
+    }
+
+    @Test
     void aTickWithNothingPendingDoesNoWork() {
         when(jobs.claimNextPending()).thenReturn(Optional.empty());
         assertThat(worker.runOnce()).isZero();
@@ -89,7 +129,7 @@ class ExportWorkerTest {
     void aFailureWhileWritingMarksTheJobFailedWithoutLeakingDetails() {
         Job job = new Job(OWNER, null, null, NOW);
         when(jobs.claimNextPending()).thenReturn(Optional.of(job)).thenReturn(Optional.empty());
-        when(products.listForExport(any(), any(), anyInt(), anyInt())).thenThrow(new IllegalStateException("db"));
+        when(products.listForExport(any(), any(), any(), anyInt())).thenThrow(new IllegalStateException("db"));
 
         assertThat(worker.runOnce()).isEqualTo(1);
 

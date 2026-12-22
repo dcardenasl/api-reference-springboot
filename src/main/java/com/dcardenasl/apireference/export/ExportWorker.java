@@ -99,11 +99,14 @@ public class ExportWorker {
     private String render(UUID categoryId, Boolean active) {
         StringBuilder out = new StringBuilder();
         ProductCsv.appendHeader(out);
-        int page = 0;
+        Product last = null;
         Slice<Product> slice;
         do {
-            slice = products.listForExport(categoryId, active, page++, PAGE_SIZE);
+            slice = products.listForExport(categoryId, active, last, PAGE_SIZE);
             ProductCsv.appendRows(out, slice.getContent());
+            if (!slice.isEmpty()) {
+                last = slice.getContent().get(slice.getNumberOfElements() - 1);
+            }
         } while (slice.hasNext());
         return out.toString();
     }

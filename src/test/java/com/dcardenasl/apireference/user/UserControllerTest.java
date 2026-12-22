@@ -348,6 +348,12 @@ class UserControllerTest {
         mvc.perform(asAdmin(patch(USERS + "/" + ID).content("{\"active\":\"no\"}")))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errors[0].field").value("active"));
+        for (String blank : List.of("", " ", "   ")) {
+            mvc.perform(asAdmin(patch(USERS + "/" + ID).content("{\"email\":\"" + blank + "\"}")))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.errors[0].field").value("email"))
+                    .andExpect(jsonPath("$.errors[0].code").value("invalid_format"));
+        }
         mvc.perform(asAdmin(patch(USERS + "/" + ID).content("{\"email\":null}")))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errors[0].field").value("body"));
