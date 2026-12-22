@@ -1,6 +1,6 @@
 # api-reference-springboot
 
-(describe el proyecto en una línea)
+Referencia en Spring Boot de la API definida en `../api-reference-spec`.
 
 ## Arranque en frío
 

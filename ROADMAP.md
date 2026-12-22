@@ -13,7 +13,7 @@ Este documento decide el orden y el alcance de las versiones. Lo gobierna el
 
 | Versión | Entrega | Estado | Depende de |
 |---|---|---|---|
-| v0.1 | (por definir) | Planificada | Nada |
+| v0.1 | Referencia Spring Boot que pasa la suite de conformidad | Planificada | Nada |
 
 Estados permitidos: `Planificada` y `Publicada vX.Y.Z`. Los estados intermedios se leen en `TASKS.md`.
 
@@ -34,4 +34,5 @@ Usa la plantilla `entrada-registro.md`.
 
 ### 2026-12-22: Creación del roadmap
 
-- **Decisión:** primera secuencia acordada.
+- **Decisión:** primera secuencia acordada. v0.1 es la referencia en Spring Boot (v0.2 del programa api-reference),
+  organizada por funcionalidad y con la cola en PostgreSQL. Plan: `docs/plan/2026-12-22-v0.1-implementacion.md`.
