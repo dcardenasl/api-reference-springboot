@@ -9,6 +9,7 @@ import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.cfg.CoercionAction;
 import tools.jackson.databind.cfg.CoercionInputShape;
 import tools.jackson.databind.cfg.MutableCoercionConfig;
+import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.type.LogicalType;
 
 /**
@@ -32,6 +33,7 @@ public class JsonConfig {
                 .withCoercionConfig(LogicalType.Integer, JsonConfig::rejectTextForScalars)
                 .withCoercionConfig(LogicalType.Float, JsonConfig::rejectTextForScalars)
                 .withCoercionConfig(LogicalType.Boolean, JsonConfig::rejectTextForScalars)
+                .addModule(new SimpleModule().addDeserializer(String.class, new NulRejectingStringDeserializer()))
                 .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
     }
 

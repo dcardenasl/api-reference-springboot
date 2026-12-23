@@ -38,11 +38,13 @@ public record ListQuery(int page, int perPage, List<SortOrder> sort, String sort
         boolean descending = sortValue.startsWith("-");
         String field = descending ? sortValue.substring(1) : sortValue;
         if (!sortFields.contains(field)) {
-            errors.add(FieldError.of("sort", FieldError.INVALID_VALUE));
+            errors.add(FieldError.ofRejected("sort", sortValue, FieldError.INVALID_VALUE));
         }
 
         String search = q == null || q.isBlank() ? null : q;
-        if (search != null && search.length() > MAX_Q_LENGTH) {
+        if (search != null && search.indexOf('\0') >= 0) {
+            errors.add(FieldError.of("q", FieldError.INVALID_FORMAT));
+        } else if (search != null && search.length() > MAX_Q_LENGTH) {
             errors.add(FieldError.of("q", FieldError.TOO_LONG));
         }
         if (!errors.isEmpty()) {

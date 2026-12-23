@@ -11,6 +11,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   concurrent mutual demotion answers 409 to one of the two.
 - The CSV export prefixes a single quote to sku, name and description values that start with `=`, `+`, `-`, `@`, tab
   or CR, so a spreadsheet does not run them as formulas.
+- Text with U+0000 in a request body or a query parameter answers 422 `invalid_format` instead of a 500 or a
+  false 409.
 
 ### Added
 

@@ -97,7 +97,7 @@ public class AuditController {
         try {
             return parser.apply(raw);
         } catch (IllegalArgumentException | java.util.NoSuchElementException | DateTimeParseException e) {
-            errors.add(FieldError.of(name, code));
+            errors.add(FieldError.ofRejected(name, raw, code));
             return null;
         }
     }

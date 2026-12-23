@@ -60,7 +60,7 @@ public class UserController {
                 case "admin" -> Role.ADMIN;
                 case "user" -> Role.USER;
                 default -> {
-                    errors.add(FieldError.of("role", FieldError.INVALID_VALUE));
+                    errors.add(FieldError.ofRejected("role", role, FieldError.INVALID_VALUE));
                     yield null;
                 }
             };

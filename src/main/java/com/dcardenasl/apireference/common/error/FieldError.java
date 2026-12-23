@@ -16,6 +16,11 @@ public record FieldError(String field, String code, String message) {
         return new FieldError(field, code, defaultMessage(code));
     }
 
+    /** A rejected query parameter: text that carries U+0000 is {@code invalid_format} whatever the parameter. */
+    public static FieldError ofRejected(String field, String raw, String code) {
+        return of(field, raw.indexOf('\0') >= 0 ? INVALID_FORMAT : code);
+    }
+
     private static String defaultMessage(String code) {
         return switch (code) {
             case REQUIRED -> "This field is required.";

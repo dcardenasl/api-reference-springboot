@@ -1,5 +1,6 @@
 package com.dcardenasl.apireference.common;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -112,5 +113,27 @@ class StrictJsonTest {
         patchItem("{\"nope\": 1}")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errors[0].code").value("unknown_field"));
+    }
+
+    @Test
+    void nulCharacterInABodyStringIs422InvalidFormat() throws Exception {
+        send("/probe/items", "{\"name\": \"a\\u0000b\"}")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errors[0].field").value("name"))
+                .andExpect(jsonPath("$.errors[0].code").value("invalid_format"));
+        patchItem("{\"description\": \"a\\u0000b\"}")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.errors[0].field").value("description"))
+                .andExpect(jsonPath("$.errors[0].code").value("invalid_format"));
+    }
+
+    @Test
+    void nulCharacterInAQueryParameterIs422InvalidFormat() throws Exception {
+        for (String name : new String[] {"q", "sort"}) {
+            mvc.perform(get("/probe/list").param(name, "a\u0000b"))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.errors[0].field").value(name))
+                    .andExpect(jsonPath("$.errors[0].code").value("invalid_format"));
+        }
     }
 }

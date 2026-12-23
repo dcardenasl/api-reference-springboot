@@ -100,6 +100,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             String code = mismatch instanceof InvalidFormatException invalid
                             && invalid.getTargetType() != null
                             && invalid.getTargetType().isEnum()
+                            && String.valueOf(invalid.getValue()).indexOf('\0') < 0
                     ? FieldError.INVALID_VALUE
                     : FieldError.INVALID_FORMAT;
             return respond(Problem.validation(List.of(FieldError.of(jsonPath(mismatch, null), code))));
