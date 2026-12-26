@@ -145,6 +145,12 @@ dispositivo). Vive en `TASKS.md` como `Vxx-VERIFY` con «**Pendiente, sin eviden
   versiones. Uno con más de dos versiones sin avance exige una decisión explícita de David:
   programarlo, o aceptarlo como «no verificado» y anotarlo en Known limitations.
 - Los gates no bloquean la versión siguiente, pero no se ocultan.
+- **Se abren y cierran con comandos**, porque el hook `pre-commit` rechaza editar `TASKS.md` a mano (ADR 0025):
+  `dcl gate abrir --id V01-VERIFY --titulo "…" --motivo "…"` y
+  `dcl gate cerrar --id V01-VERIFY --evidencia docs/verification/v0.1.md`. El cierre exige una evidencia commiteada
+  que nombre el gate y ya no lo declare «Pendiente, sin evidencia»; la fila pasa a `docs/tareas/gates-cerrados.md`.
+  La sección «Siguiente paso» se cambia con `dcl siguiente-paso --texto "…" --decide David`. En un proyecto consumidor
+  se usa el lanzador de dcl-os con `--cwd <checkout principal>`.
 
 **Formato de la línea de un gate.** Para que el panel y `dcl estado` lo clasifiquen sin adivinar, el gate declara
 tres campos opcionales dentro de su bloque en `TASKS.md`:
