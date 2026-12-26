@@ -21,7 +21,6 @@ Aún no hay una versión en curso.
 
 ### v0.1: referencia Spring Boot
 
-- [ ] **SB-20: CI de publicación y enlaces públicos.** Carril S. Archivos: `.github/`, `README.md`. Aceptación: (1) quality.yml runs on pull requests to main and by hand; release.yml runs on v* tags and by hand with a tag input, and creates the GitHub Release from the CHANGELOG. Pruebas: `python3 .dcl/dcl.py workflow-check`, `grep -q 'tag:' .github/workflows/release.yml`. (2) quality.yml runs the full gate (verify), and README links point to https://github.com/dcardenasl/api-reference-spec with no relative or placeholder URL. Pruebas: `grep -q 'check.sh verify' .github/workflows/quality.yml`. → `ci: add quality and release workflows [SB-20]`
 
 
 

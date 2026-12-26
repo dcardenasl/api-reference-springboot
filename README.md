@@ -1,6 +1,6 @@
 # api-reference-springboot
 
-A Spring Boot implementation of the API defined in [api-reference-spec](../api-reference-spec): JWT authentication
+A Spring Boot implementation of the API defined in [api-reference-spec](https://github.com/dcardenasl/api-reference-spec): JWT authentication
 with rotating refresh tokens, users and roles, an audit log, a product catalog with categories, and an asynchronous
 CSV export of products.
 
@@ -42,13 +42,13 @@ sh scripts/check.sh verify   # format check plus integration tests (needs Docker
 
 ## Conformance suite
 
-The suite lives in the `api-reference-spec` repository, expected next to this one. With the application running:
+The suite lives in the [`api-reference-spec`](https://github.com/dcardenasl/api-reference-spec) repository, expected next to this one. With the application running:
 
 ```sh
 sh ../api-reference-spec/conformance/run.sh http://localhost:8080
 ```
 
-See that repository's `conformance/README.md` for its requirements.
+See [that repository's conformance README](https://github.com/dcardenasl/api-reference-spec/tree/main/conformance) for its requirements.
 
 ## Documentation
 
