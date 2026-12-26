@@ -5,6 +5,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-26
+
+### Added
+
+- REST API from api-reference-spec: JWT login with refresh rotation, users and own profile, categories, products,
+  asynchronous CSV export and audit log, on PostgreSQL. It passes the conformance suite.
+- Category and product names are trimmed before they are validated and stored, as the contract requires.
+- Quality workflow on pull requests to `main` runs the full gate (`scripts/check.sh verify`). Release workflow on `v*`
+  tags creates the GitHub Release with the notes of this changelog.
+- README, MIT license, security policy, contributing guide and architecture decision records.
+
 ### Fixed
 
 - The last active admin cannot be demoted, deactivated or deleted: the admin rows are locked and a
@@ -13,9 +24,3 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   or CR, so a spreadsheet does not run them as formulas.
 - Text with U+0000 in a request body or a query parameter answers 422 `invalid_format` instead of a 500 or a
   false 409.
-
-### Added
-
-- REST API from api-reference-spec: JWT login with refresh rotation, users and own profile, categories, products,
-  asynchronous CSV export and audit log, on PostgreSQL. It passes the conformance suite.
-- README, MIT license, security policy, contributing guide and architecture decision records.
