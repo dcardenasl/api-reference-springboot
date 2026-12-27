@@ -8,9 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Request bodies of the category routes (snake_case on the wire). Names are trimmed before they are validated. In
- * the update body an absent field is kept, a JSON null on {@code description} clears it, and a JSON null on
- * {@code name} counts as absent because a name cannot be cleared.
+ * Request bodies of the category routes (snake_case on the wire). Names are trimmed before they are validated;
+ * descriptions are validated and stored as sent. In the update body an absent field is kept, a JSON null on
+ * {@code description} clears it, and a JSON null on {@code name} counts as absent because a name cannot be cleared.
  */
 public final class CategoryRequests {
 
@@ -23,17 +23,12 @@ public final class CategoryRequests {
         return text == null ? null : text.strip();
     }
 
-    private static Patch<String> trimPatch(Patch<String> patch) {
-        return patch == null || patch.isNull() ? patch : Patch.of(patch.value().strip());
-    }
-
     public record Create(
             @NotBlank @Size(max = NAME_MAX) String name,
             @Size(max = DESCRIPTION_MAX) String description) {
 
         public Create {
             name = trim(name);
-            description = trim(description);
         }
     }
 
@@ -41,7 +36,6 @@ public final class CategoryRequests {
 
         public Update {
             name = trim(name);
-            description = trimPatch(description);
         }
 
         public boolean isEmpty() {

@@ -5,6 +5,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+### Added
+
+- Production Docker image (`Dockerfile`): Java 25 runtime running the packaged jar as a non-root user on port 8080.
+
+### Changed
+
+- Product and category `description` and product `sku` are validated and stored as sent, with no stripping, so a
+  `sku` with surrounding spaces is 422 `invalid_format`. Names stay trimmed.
+- `q` is limited to 200 code points, not UTF-16 units: 200 is accepted and 201 is 422 `too_long`.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

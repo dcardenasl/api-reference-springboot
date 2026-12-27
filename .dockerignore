@@ -1,0 +1,14 @@
+.git
+.github
+.dcl
+.idea
+.vscode
+.env
+.m2
+target
+docs
+scripts
+compose.yaml
+Dockerfile
+.dockerignore
+*.md

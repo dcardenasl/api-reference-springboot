@@ -116,12 +116,12 @@ class CategoryTest {
     }
 
     @Test
-    void descriptionIsTrimmedOnCreateAndUpdate() {
-        assertThat(new CategoryRequests.Create("A", "  hello \n").description()).isEqualTo("hello");
+    void descriptionIsStoredAsSentOnCreateAndUpdate() {
+        assertThat(new CategoryRequests.Create("A", "  hello \n").description()).isEqualTo("  hello \n");
         assertThat(new CategoryRequests.Update(null, Patch.of("  hi  "))
                         .description()
                         .value())
-                .isEqualTo("hi");
+                .isEqualTo("  hi  ");
         assertThat(new CategoryRequests.Update(null, Patch.ofNull())
                         .description()
                         .isNull())

@@ -157,13 +157,13 @@ class ProductTest {
     }
 
     @Test
-    void descriptionIsTrimmedOnCreateAndUpdate() {
+    void descriptionIsStoredAsSentOnCreateAndUpdate() {
         ProductRequests.Create created =
                 new ProductRequests.Create("KB-001", "K", "  hello \n", 1L, CATEGORY, null, null);
-        assertThat(created.description()).isEqualTo("hello");
+        assertThat(created.description()).isEqualTo("  hello \n");
         ProductRequests.Update updated =
                 new ProductRequests.Update(null, null, Patch.of("  hi  "), null, null, null, null);
-        assertThat(updated.description().value()).isEqualTo("hi");
+        assertThat(updated.description().value()).isEqualTo("  hi  ");
         ProductRequests.Update cleared = new ProductRequests.Update(null, null, Patch.ofNull(), null, null, null, null);
         assertThat(cleared.description().isNull()).isTrue();
     }
