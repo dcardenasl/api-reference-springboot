@@ -1,0 +1,157 @@
+openapi: 3.1.0
+info:
+  title: API Reference jobs
+  version: 0.1.0
+  description: Asynchronous product exports and their jobs.
+  contact:
+    name: API Reference
+    url: https://github.com/dcardenasl/api-reference-spec
+paths:
+  /api/v1/products/exports:
+    post:
+      operationId: createProductExport
+      summary: Start a product export
+      description: >-
+        Starts an asynchronous export of products as CSV and answers 202 with the job in `pending`. The optional body
+        filters by category and active flag; an empty or absent body means `{}`. The response carries `Location` with
+        `/api/v1/jobs/{id}`. Exports are not audited.
+      tags: [Exports]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductExportRequest'
+      responses:
+        '202':
+          description: Export accepted.
+          headers:
+            Location:
+              description: Path of the created job, `/api/v1/jobs/{id}`.
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+  /api/v1/jobs/{id}:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/IdPath'
+    get:
+      operationId: getJob
+      summary: Get a job
+      description: >-
+        Returns a job. Only the user who created it or an admin can read it; anyone else gets 404 so the job's
+        existence is not revealed. Status only advances: pending, running, then succeeded or failed.
+      tags: [Exports]
+      responses:
+        '200':
+          description: The job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+  /api/v1/jobs/{id}/result:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/IdPath'
+    get:
+      operationId: getJobResult
+      summary: Download a job result
+      description: >-
+        Returns the CSV of a succeeded export (RFC 4180, CRLF line ends, UTF-8 without BOM). Rows are ordered by
+        created_at ascending and then id. A job that is pending, running or failed is a 409. Only the creator or an
+        admin can read it; anyone else gets 404.
+      tags: [Exports]
+      responses:
+        '200':
+          description: The export as CSV.
+          headers:
+            Content-Disposition:
+              description: Attachment with the file name `products-<job id>.csv`.
+              required: true
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+                description: >-
+                  CSV text. The first row is the exact column header; fields with commas, quotes or line breaks are
+                  quoted with doubled quotes. In text columns a value starting with `=`, `+`, `-`, `@`, tab or CR gets a leading
+                  single quote so spreadsheets do not run it as a formula. A null description is written empty.
+              example: "id,sku,name,description,price_cents,category_id,stock,active,created_at,updated_at\r\n9d3e4b71-2c58-4a0f-b6e3-1f7a8c5d2e44,KB-MECH-01,Mechanical keyboard,\"Tenkeyless, brown switches\",8990,5a1c7e92-0b3d-4f6a-8e21-9c4d7b3a6f10,25,true,2026-12-21T15:04:05Z,2026-12-21T15:04:05Z\r\n"
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+components:
+  schemas:
+    ProductExportRequest:
+      type: object
+      additionalProperties: false
+      description: Optional filters of a product export, with the same formats as the product list filters.
+      properties:
+        category_id:
+          type: string
+          format: uuid
+          description: Only products of this category.
+        active:
+          type: boolean
+          description: Only products with this active flag.
+      examples:
+        - category_id: 5a1c7e92-0b3d-4f6a-8e21-9c4d7b3a6f10
+          active: true
+    Job:
+      type: object
+      additionalProperties: false
+      description: An asynchronous export job.
+      required: [id, type, status, created_at, started_at, finished_at, error, result_url]
+      properties:
+        id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        type:
+          type: string
+          enum: [products_export]
+          description: Kind of job.
+        status:
+          type: string
+          enum: [pending, running, succeeded, failed]
+          description: Current state; it only advances.
+        created_at:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+        started_at:
+          type: [string, 'null']
+          format: date-time
+          description: When processing started, or null.
+        finished_at:
+          type: [string, 'null']
+          format: date-time
+          description: When processing ended, or null.
+        error:
+          type: [string, 'null']
+          description: Failure reason, or null.
+        result_url:
+          type: [string, 'null']
+          description: Path `/api/v1/jobs/{id}/result`, only when the status is succeeded; otherwise null.
+      examples:
+        - id: 2b6f9d03-4e1a-4c87-b5d2-8a3e7f1c0d96
+          type: products_export
+          status: pending
+          created_at: '2026-12-21T15:04:05Z'
+          started_at: null
+          finished_at: null
+          error: null
+          result_url: null

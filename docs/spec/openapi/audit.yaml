@@ -1,0 +1,184 @@
+openapi: 3.1.0
+info:
+  title: API Reference audit
+  version: 0.1.0
+  description: Read-only audit trail of writes to users, categories and products.
+  contact:
+    name: API Reference
+    url: https://github.com/dcardenasl/api-reference-spec
+paths:
+  /api/v1/audit-entries:
+    get:
+      operationId: listAuditEntries
+      summary: List audit entries
+      description: >-
+        Lists audit entries; admin only. Filters by entity type, entity id, actor and action, and by an inclusive
+        `from` and `to` range over `occurred_at` (RFC 3339). Sorting accepts occurred_at with a `-` prefix for
+        descending; the default is `-occurred_at`. Ties break by id ascending. The audit trail is read-only.
+      tags: [Audit]
+      parameters:
+        - $ref: './common.yaml#/components/parameters/PageParam'
+        - $ref: './common.yaml#/components/parameters/PerPageParam'
+        - name: entity_type
+          in: query
+          description: Only entries for this entity type.
+          required: false
+          schema:
+            type: string
+            enum: [user, category, product]
+        - name: entity_id
+          in: query
+          description: Only entries for this entity.
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: actor_id
+          in: query
+          description: Only entries written by this actor.
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: action
+          in: query
+          description: Only entries with this action.
+          required: false
+          schema:
+            type: string
+            enum: [create, update, delete]
+        - name: from
+          in: query
+          description: Only entries that occurred at or after this instant (RFC 3339).
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: Only entries that occurred at or before this instant (RFC 3339).
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: sort
+          in: query
+          description: Sort order; a `-` prefix means descending.
+          required: false
+          schema:
+            type: string
+            enum: [occurred_at, -occurred_at]
+            default: -occurred_at
+      responses:
+        '200':
+          description: A page of audit entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEntryList'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+  /api/v1/audit-entries/{id}:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/IdPath'
+    get:
+      operationId: getAuditEntry
+      summary: Get an audit entry
+      description: >-
+        Returns one audit entry; admin only. An identifier that is not a valid UUID is reported as not found.
+      tags: [Audit]
+      responses:
+        '200':
+          description: The audit entry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEntry'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+components:
+  schemas:
+    AuditChanges:
+      type: object
+      additionalProperties: false
+      description: >-
+        Field values around a write. A create has a null `before`, a delete has a null `after`, and an update lists
+        only the changed fields in both with the same keys. A password or its hash never appears here.
+      required: [before, after]
+      properties:
+        before:
+          type: [object, 'null']
+          additionalProperties: true
+          description: Field values before the write, or null for a create.
+        after:
+          type: [object, 'null']
+          additionalProperties: true
+          description: Field values after the write, or null for a delete.
+      examples:
+        - before:
+            price_cents: 8990
+          after:
+            price_cents: 7990
+    AuditEntry:
+      type: object
+      additionalProperties: false
+      description: One recorded write.
+      required: [id, occurred_at, actor_id, action, entity_type, entity_id, changes]
+      properties:
+        id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        occurred_at:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+        actor_id:
+          type: [string, 'null']
+          format: uuid
+          description: User that made the write, or null when unknown.
+          examples:
+            - 3f2b8c1e-6a4d-4e2b-9c1a-7d5e0f8a1b2c
+        action:
+          type: string
+          enum: [create, update, delete]
+          description: Kind of write.
+        entity_type:
+          type: string
+          enum: [user, category, product]
+          description: Kind of entity written.
+        entity_id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        changes:
+          $ref: '#/components/schemas/AuditChanges'
+      examples:
+        - id: 7c0e2a64-81b5-4d39-a2f6-5b9d3e1c8f07
+          occurred_at: '2026-12-21T15:04:05Z'
+          actor_id: 3f2b8c1e-6a4d-4e2b-9c1a-7d5e0f8a1b2c
+          action: update
+          entity_type: product
+          entity_id: 9d3e4b71-2c58-4a0f-b6e3-1f7a8c5d2e44
+          changes:
+            before:
+              price_cents: 8990
+            after:
+              price_cents: 7990
+    AuditEntryList:
+      type: object
+      additionalProperties: false
+      description: A page of audit entries.
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          description: Audit entries of the page.
+          items:
+            $ref: '#/components/schemas/AuditEntry'
+        meta:
+          $ref: './common.yaml#/components/schemas/PaginationMeta'
+        links:
+          $ref: './common.yaml#/components/schemas/PaginationLinks'

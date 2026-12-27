@@ -5,21 +5,24 @@ Este documento decide el orden y el alcance de las versiones. Lo gobierna el
 
 | | |
 |---|---|
-| Última revisión | 2026-12-22 |
-| Última versión publicada | ninguna |
-| Próxima entrega | v0.1 |
+| Última revisión | 2026-12-26 |
+| Última versión publicada | v0.1.0 (2026-12-26) |
+| Próxima entrega | Por decidir (David) |
 
 ## Secuencia acordada
 
 | Versión | Entrega | Estado | Depende de |
 |---|---|---|---|
-| v0.1 | (por definir) | Planificada | Nada |
+| v0.1 | Referencia Spring Boot que pasa la suite de conformidad | Publicada v0.1.0 | Nada |
 
 Estados permitidos: `Planificada` y `Publicada vX.Y.Z`. Los estados intermedios se leen en `TASKS.md`.
 
 ## Última entrega publicada
 
-Aún no hay entregas publicadas.
+**v0.1.0 (2026-12-26):** API REST de la especificación `api-reference-spec` en Spring Boot y PostgreSQL: login JWT con
+rotación de refresh, usuarios y perfil propio, categorías, productos, exportación CSV asíncrona y auditoría. Pasa la
+suite de conformidad. Detalle en [CHANGELOG.md](CHANGELOG.md), [ARCHIVES.md](ARCHIVES.md) y
+[la verificación](docs/verification/v0.1.md).
 
 ## Reserva de futuras funcionalidades
 
@@ -32,6 +35,16 @@ Ideas sin versión ni compromiso. Una línea y el motivo.
 Se añade una entrada por decisión, la más reciente arriba. No se borran las anteriores.
 Usa la plantilla `entrada-registro.md`.
 
+### 2026-12-26: Publicación de v0.1.0
+
+- **Decisión:** David aprueba publicar la referencia Spring Boot como repositorio público de `dcardenasl` con la etiqueta
+  `v0.1.0`. El commit de release, el PR de `dev` a `main`, el merge y el tag se ejecutan uno a uno, con su aprobación.
+- **Por qué ahora:** la v0.1 pasa la suite de conformidad y su verificación no tiene gates abiertos.
+- **Fuera de alcance:** cambios de funcionalidad después de v0.1.0.
+- **Renumeración:** ninguna.
+- **Entrevista:** sin entrevista nueva. Sin gates abiertos.
+
 ### 2026-12-22: Creación del roadmap
 
-- **Decisión:** primera secuencia acordada.
+- **Decisión:** primera secuencia acordada. v0.1 es la referencia en Spring Boot (v0.2 del programa api-reference),
+  organizada por funcionalidad y con la cola en PostgreSQL. Plan: `docs/plan/2026-12-22-v0.1-implementacion.md`.

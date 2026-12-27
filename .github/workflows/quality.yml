@@ -1,0 +1,24 @@
+name: quality
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publishing assertions (triggers, release notes, README links)
+        run: sh .github/scripts/check-publish.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Full gate (format check, unit and integration tests)
+        run: sh scripts/check.sh verify

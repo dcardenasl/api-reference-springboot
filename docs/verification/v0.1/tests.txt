@@ -1,0 +1,33 @@
+# sh scripts/check.sh verify on a9373948e7320b9cd926a67516466dc6b07dd3a3, exit 0
+
+## unit (surefire)
+ArchitectureTest tests=2 failures=0 errors=0 skipped=0
+AuditControllerTest tests=11 failures=0 errors=0 skipped=0
+AuditServiceTest tests=9 failures=0 errors=0 skipped=0
+AuthControllerTest tests=7 failures=0 errors=0 skipped=0
+AuthServiceTest tests=11 failures=0 errors=0 skipped=0
+BootstrapTest tests=7 failures=0 errors=0 skipped=0
+LogoutSecurityTest tests=7 failures=0 errors=0 skipped=0
+CategoryTest tests=22 failures=0 errors=0 skipped=0
+ErrorHandlingTest tests=12 failures=0 errors=0 skipped=0
+JwtSecurityTest tests=6 failures=0 errors=0 skipped=0
+PageResponseTest tests=14 failures=0 errors=0 skipped=0
+SchemaMigrationTest tests=8 failures=0 errors=0 skipped=0
+SecurityProblemTest tests=2 failures=0 errors=0 skipped=0
+StrictJsonTest tests=8 failures=0 errors=0 skipped=0
+ExportControllerTest tests=11 failures=0 errors=0 skipped=0
+ExportServiceTest tests=5 failures=0 errors=0 skipped=0
+ExportWorkerTest tests=13 failures=0 errors=0 skipped=0
+HealthControllerTest tests=2 failures=0 errors=0 skipped=0
+ProductTest tests=24 failures=0 errors=0 skipped=0
+UserControllerTest tests=20 failures=0 errors=0 skipped=0
+UserServiceTest tests=24 failures=0 errors=0 skipped=0
+UserTest tests=2 failures=0 errors=0 skipped=0
+TOTAL tests=227 failures=0 errors=0 skipped=0
+
+## integration (failsafe)
+ApplicationIT tests=1 failures=0 errors=0 skipped=0
+AuditServiceIT tests=3 failures=0 errors=0 skipped=0
+ExportWorkerIT tests=5 failures=0 errors=0 skipped=0
+UserPatchIT tests=1 failures=0 errors=0 skipped=0
+TOTAL tests=10 failures=0 errors=0 skipped=0

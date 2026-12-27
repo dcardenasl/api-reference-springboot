@@ -1,0 +1,70 @@
+openapi: 3.1.0
+info:
+  title: API Reference
+  version: 0.1.0
+  description: >-
+    HTTP contract of the API Reference specification: a small product catalog with user accounts, an audit trail
+    and asynchronous exports. Every implementation must honor this description.
+  contact:
+    name: API Reference
+    url: https://github.com/dcardenasl/api-reference-spec
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:8080
+    description: Local implementation under test
+tags:
+  - name: Health
+    description: Service health.
+  - name: Auth
+    description: Sign in, renew and sign out.
+  - name: Users
+    description: User accounts and the current profile.
+  - name: Categories
+    description: Product categories.
+  - name: Products
+    description: Catalog products.
+  - name: Exports
+    description: Asynchronous product exports.
+  - name: Audit
+    description: Audit trail of changes.
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/health:
+    $ref: './auth.yaml#/paths/~1api~1v1~1health'
+  /api/v1/auth/login:
+    $ref: './auth.yaml#/paths/~1api~1v1~1auth~1login'
+  /api/v1/auth/refresh:
+    $ref: './auth.yaml#/paths/~1api~1v1~1auth~1refresh'
+  /api/v1/auth/logout:
+    $ref: './auth.yaml#/paths/~1api~1v1~1auth~1logout'
+  /api/v1/users:
+    $ref: './users.yaml#/paths/~1api~1v1~1users'
+  /api/v1/users/me:
+    $ref: './users.yaml#/paths/~1api~1v1~1users~1me'
+  /api/v1/users/{id}:
+    $ref: './users.yaml#/paths/~1api~1v1~1users~1{id}'
+  /api/v1/categories:
+    $ref: './catalog.yaml#/paths/~1api~1v1~1categories'
+  /api/v1/categories/{id}:
+    $ref: './catalog.yaml#/paths/~1api~1v1~1categories~1{id}'
+  /api/v1/products:
+    $ref: './catalog.yaml#/paths/~1api~1v1~1products'
+  /api/v1/products/{id}:
+    $ref: './catalog.yaml#/paths/~1api~1v1~1products~1{id}'
+  /api/v1/products/exports:
+    $ref: './jobs.yaml#/paths/~1api~1v1~1products~1exports'
+  /api/v1/jobs/{id}:
+    $ref: './jobs.yaml#/paths/~1api~1v1~1jobs~1{id}'
+  /api/v1/jobs/{id}/result:
+    $ref: './jobs.yaml#/paths/~1api~1v1~1jobs~1{id}~1result'
+  /api/v1/audit-entries:
+    $ref: './audit.yaml#/paths/~1api~1v1~1audit-entries'
+  /api/v1/audit-entries/{id}:
+    $ref: './audit.yaml#/paths/~1api~1v1~1audit-entries~1{id}'
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: './common.yaml#/components/securitySchemes/bearerAuth'

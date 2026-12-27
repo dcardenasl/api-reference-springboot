@@ -1,0 +1,608 @@
+openapi: 3.1.0
+info:
+  title: API Reference catalog
+  version: 0.1.0
+  description: Product categories and catalog products.
+  contact:
+    name: API Reference
+    url: https://github.com/dcardenasl/api-reference-spec
+paths:
+  /api/v1/categories:
+    get:
+      operationId: listCategories
+      summary: List categories
+      description: >-
+        Lists categories for any authenticated user; `q` searches name and description. Sorting accepts name and
+        created_at, with a `-` prefix for descending; the default is `name`. Ties break by id ascending.
+      tags: [Categories]
+      parameters:
+        - $ref: './common.yaml#/components/parameters/PageParam'
+        - $ref: './common.yaml#/components/parameters/PerPageParam'
+        - $ref: './common.yaml#/components/parameters/QParam'
+        - name: sort
+          in: query
+          description: Sort order; a `-` prefix means descending.
+          required: false
+          schema:
+            type: string
+            enum: [name, -name, created_at, -created_at]
+            default: name
+      responses:
+        '200':
+          description: A page of categories.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryList'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+    post:
+      operationId: createCategory
+      summary: Create a category
+      description: >-
+        Creates a category. The name must be unique ignoring case, otherwise 409. The response carries `Location`
+        with `/api/v1/categories/{id}`.
+      tags: [Categories]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreate'
+      responses:
+        '201':
+          description: Category created.
+          headers:
+            Location:
+              description: Path of the created category.
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+  /api/v1/categories/{id}:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/IdPath'
+    get:
+      operationId: getCategory
+      summary: Get a category
+      description: Returns one category. An identifier that is not a valid UUID is reported as not found.
+      tags: [Categories]
+      responses:
+        '200':
+          description: The category.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+    patch:
+      operationId: updateCategory
+      summary: Update a category
+      description: >-
+        Updates name and description. The name must stay unique ignoring case (409). An empty object is a 422 on
+        `body`.
+      tags: [Categories]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryUpdate'
+      responses:
+        '200':
+          description: The updated category.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+    delete:
+      operationId: deleteCategory
+      summary: Delete a category
+      description: Permanently deletes a category. It is a 409 when the category still has products.
+      tags: [Categories]
+      responses:
+        '204':
+          description: Category deleted.
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+  /api/v1/products:
+    get:
+      operationId: listProducts
+      summary: List products
+      description: >-
+        Lists products for any authenticated user. Filters by category, active flag and price range in cents; `q`
+        searches name, sku and description. Sorting accepts name, price_cents and created_at, with a `-` prefix for
+        descending; the default is `-created_at`. Ties break by id ascending. A `category_id` that is not a UUID is a
+        422 with code `invalid_format`.
+      tags: [Products]
+      parameters:
+        - $ref: './common.yaml#/components/parameters/PageParam'
+        - $ref: './common.yaml#/components/parameters/PerPageParam'
+        - name: q
+          in: query
+          description: Case-insensitive substring search over name, sku and description. Empty is ignored.
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: category_id
+          in: query
+          description: Only products of this category.
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: active
+          in: query
+          description: Only products with this active flag.
+          required: false
+          schema:
+            type: boolean
+        - name: min_price_cents
+          in: query
+          description: Only products priced at or above this amount, in cents.
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        - name: max_price_cents
+          in: query
+          description: Only products priced at or below this amount, in cents.
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        - name: sort
+          in: query
+          description: Sort order; a `-` prefix means descending.
+          required: false
+          schema:
+            type: string
+            enum: [name, -name, price_cents, -price_cents, created_at, -created_at]
+            default: -created_at
+      responses:
+        '200':
+          description: A page of products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductList'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+    post:
+      operationId: createProduct
+      summary: Create a product
+      description: >-
+        Creates a product. The sku must be unique ignoring case, otherwise 409; an unknown `category_id` is a 422
+        with code `unknown_reference`. The response carries `Location` with `/api/v1/products/{id}`.
+      tags: [Products]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreate'
+      responses:
+        '201':
+          description: Product created.
+          headers:
+            Location:
+              description: Path of the created product.
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+  /api/v1/products/{id}:
+    parameters:
+      - $ref: './common.yaml#/components/parameters/IdPath'
+    get:
+      operationId: getProduct
+      summary: Get a product
+      description: Returns one product. An identifier that is not a valid UUID is reported as not found.
+      tags: [Products]
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+    patch:
+      operationId: updateProduct
+      summary: Update a product
+      description: >-
+        Updates any input field of a product; `id`, `created_at` and `updated_at` cannot be changed. The sku must
+        stay unique ignoring case (409). An empty object is a 422 on `body`.
+      tags: [Products]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdate'
+      responses:
+        '200':
+          description: The updated product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationError'
+    delete:
+      operationId: deleteProduct
+      summary: Delete a product
+      description: Permanently deletes a product.
+      tags: [Products]
+      responses:
+        '204':
+          description: Product deleted.
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+components:
+  schemas:
+    Category:
+      type: object
+      additionalProperties: false
+      description: A product category.
+      required: [id, name, description, created_at, updated_at]
+      properties:
+        id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Unique ignoring case.
+          examples:
+            - Keyboards
+        description:
+          type: [string, 'null']
+          maxLength: 500
+          description: Free text, or null.
+          examples:
+            - Mechanical and membrane keyboards.
+        created_at:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+        updated_at:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+      examples:
+        - id: 5a1c7e92-0b3d-4f6a-8e21-9c4d7b3a6f10
+          name: Keyboards
+          description: Mechanical and membrane keyboards.
+          created_at: '2026-12-21T15:04:05Z'
+          updated_at: '2026-12-21T15:04:05Z'
+    CategoryCreate:
+      type: object
+      additionalProperties: false
+      description: Fields to create a category.
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Unique ignoring case.
+          examples:
+            - Keyboards
+        description:
+          type: [string, 'null']
+          maxLength: 500
+          description: Free text, or null.
+          examples:
+            - Mechanical and membrane keyboards.
+      examples:
+        - name: Keyboards
+          description: Mechanical and membrane keyboards.
+    CategoryUpdate:
+      type: object
+      additionalProperties: false
+      description: Fields that can change on a category; at least one is required.
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: New name, unique ignoring case.
+          examples:
+            - Input devices
+        description:
+          type: [string, 'null']
+          maxLength: 500
+          description: New description, or null to clear it.
+          examples:
+            - null
+      examples:
+        - name: Input devices
+    CategoryList:
+      type: object
+      additionalProperties: false
+      description: A page of categories.
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          description: Categories of the page.
+          items:
+            $ref: '#/components/schemas/Category'
+        meta:
+          $ref: './common.yaml#/components/schemas/PaginationMeta'
+        links:
+          $ref: './common.yaml#/components/schemas/PaginationLinks'
+      examples:
+        - data:
+            - id: 5a1c7e92-0b3d-4f6a-8e21-9c4d7b3a6f10
+              name: Keyboards
+              description: null
+              created_at: '2026-12-21T15:04:05Z'
+              updated_at: '2026-12-21T15:04:05Z'
+          meta:
+            page: 1
+            per_page: 20
+            total: 1
+            total_pages: 1
+          links:
+            self: /api/v1/categories?page=1&per_page=20
+            first: /api/v1/categories?page=1&per_page=20
+            prev: null
+            next: null
+            last: /api/v1/categories?page=1&per_page=20
+    Product:
+      type: object
+      additionalProperties: false
+      description: A catalog product. Prices are integer cents.
+      required: [id, sku, name, description, price_cents, category_id, stock, active, created_at, updated_at]
+      properties:
+        id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        sku:
+          type: string
+          minLength: 3
+          maxLength: 40
+          pattern: '^[A-Za-z0-9._-]+$'
+          description: Unique ignoring case.
+          examples:
+            - KB-MECH-01
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Product name.
+          examples:
+            - Mechanical keyboard
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Free text, or null.
+          examples:
+            - Tenkeyless layout with brown switches.
+        price_cents:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+          description: Price in cents; never a decimal or a string.
+          examples:
+            - 8990
+        category_id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        stock:
+          type: integer
+          minimum: 0
+          description: Units in stock.
+          examples:
+            - 25
+        active:
+          type: boolean
+          description: Whether the product is offered.
+        created_at:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+        updated_at:
+          $ref: './common.yaml#/components/schemas/Timestamp'
+      examples:
+        - id: 9d3e4b71-2c58-4a0f-b6e3-1f7a8c5d2e44
+          sku: KB-MECH-01
+          name: Mechanical keyboard
+          description: Tenkeyless layout with brown switches.
+          price_cents: 8990
+          category_id: 5a1c7e92-0b3d-4f6a-8e21-9c4d7b3a6f10
+          stock: 25
+          active: true
+          created_at: '2026-12-21T15:04:05Z'
+          updated_at: '2026-12-21T15:04:05Z'
+    ProductCreate:
+      type: object
+      additionalProperties: false
+      description: Fields to create a product.
+      required: [sku, name, price_cents, category_id]
+      properties:
+        sku:
+          type: string
+          minLength: 3
+          maxLength: 40
+          pattern: '^[A-Za-z0-9._-]+$'
+          description: Unique ignoring case.
+          examples:
+            - KB-MECH-01
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Product name.
+          examples:
+            - Mechanical keyboard
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Free text, or null.
+          examples:
+            - Tenkeyless layout with brown switches.
+        price_cents:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+          description: Price in cents; a decimal or a string is rejected.
+          examples:
+            - 8990
+        category_id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        stock:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Units in stock.
+        active:
+          type: boolean
+          default: true
+          description: Whether the product is offered.
+      examples:
+        - sku: KB-MECH-01
+          name: Mechanical keyboard
+          description: Tenkeyless layout with brown switches.
+          price_cents: 8990
+          category_id: 5a1c7e92-0b3d-4f6a-8e21-9c4d7b3a6f10
+          stock: 25
+          active: true
+    ProductUpdate:
+      type: object
+      additionalProperties: false
+      description: Fields that can change on a product; at least one is required.
+      minProperties: 1
+      properties:
+        sku:
+          type: string
+          minLength: 3
+          maxLength: 40
+          pattern: '^[A-Za-z0-9._-]+$'
+          description: New sku, unique ignoring case.
+          examples:
+            - KB-MECH-02
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: New name.
+          examples:
+            - Mechanical keyboard v2
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+          description: New description, or null to clear it.
+          examples:
+            - null
+        price_cents:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+          description: New price in cents.
+          examples:
+            - 9990
+        category_id:
+          $ref: './common.yaml#/components/schemas/Uuid'
+        stock:
+          type: integer
+          minimum: 0
+          description: New units in stock.
+          examples:
+            - 10
+        active:
+          type: boolean
+          description: Whether the product is offered.
+      examples:
+        - price_cents: 9990
+          stock: 10
+    ProductList:
+      type: object
+      additionalProperties: false
+      description: A page of products.
+      required: [data, meta, links]
+      properties:
+        data:
+          type: array
+          description: Products of the page.
+          items:
+            $ref: '#/components/schemas/Product'
+        meta:
+          $ref: './common.yaml#/components/schemas/PaginationMeta'
+        links:
+          $ref: './common.yaml#/components/schemas/PaginationLinks'
+      examples:
+        - data:
+            - id: 9d3e4b71-2c58-4a0f-b6e3-1f7a8c5d2e44
+              sku: KB-MECH-01
+              name: Mechanical keyboard
+              description: null
+              price_cents: 8990
+              category_id: 5a1c7e92-0b3d-4f6a-8e21-9c4d7b3a6f10
+              stock: 25
+              active: true
+              created_at: '2026-12-21T15:04:05Z'
+              updated_at: '2026-12-21T15:04:05Z'
+          meta:
+            page: 1
+            per_page: 20
+            total: 1
+            total_pages: 1
+          links:
+            self: /api/v1/products?page=1&per_page=20
+            first: /api/v1/products?page=1&per_page=20
+            prev: null
+            next: null
+            last: /api/v1/products?page=1&per_page=20

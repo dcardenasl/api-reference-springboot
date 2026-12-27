@@ -1,0 +1,296 @@
+openapi: 3.1.0
+info:
+  title: API Reference common components
+  version: 0.1.0
+  description: Shared security scheme, parameters, responses and schemas referenced by the other contract files.
+  contact:
+    name: API Reference
+    url: https://github.com/dcardenasl/api-reference-spec
+paths: {}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived access token sent as `Authorization Bearer <access_token>`.
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: Page number, starting at 1.
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PerPageParam:
+      name: per_page
+      in: query
+      description: Items per page, from 1 to 100.
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    QParam:
+      name: q
+      in: query
+      description: Case-insensitive substring search over the fields each resource lists. Empty is ignored.
+      required: false
+      schema:
+        type: string
+        maxLength: 200
+    IdPath:
+      name: id
+      in: path
+      description: Resource identifier, a lowercase UUID v4. A value that is not a valid UUID is reported as not found.
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
+  responses:
+    BadRequest:
+      description: Malformed JSON, a body that is not an object, or a content type other than JSON.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Missing, invalid or expired credentials.
+      headers:
+        WWW-Authenticate:
+          description: Authentication challenge, always `Bearer`.
+          required: true
+          schema:
+            type: string
+            enum: [Bearer]
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The authenticated user lacks the required role.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: The resource does not exist, or the identifier is not a valid UUID.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: The request conflicts with the current state of the resource.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ValidationError:
+      description: One or more fields or query parameters are invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+      description: Identifier, a lowercase UUID v4.
+      examples:
+        - 3f2b8c1e-6a4d-4e2b-9c1a-7d5e0f8a1b2c
+    Timestamp:
+      type: string
+      format: date-time
+      description: RFC 3339 instant in UTC with a `Z` suffix.
+      examples:
+        - '2026-12-21T15:04:05Z'
+    Problem:
+      type: object
+      additionalProperties: false
+      description: Problem Details document (RFC 9457) returned for every failure.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          description: Problem type URN, prefixed with `urn:api-reference:problem:`.
+          examples:
+            - urn:api-reference:problem:not-found
+        title:
+          type: string
+          description: Short summary of the problem.
+          examples:
+            - Not found
+        status:
+          type: integer
+          description: HTTP status code.
+          minimum: 400
+          maximum: 599
+          examples:
+            - 404
+        detail:
+          type: string
+          description: Explanation specific to this occurrence.
+          examples:
+            - The requested resource does not exist.
+        instance:
+          type: string
+          description: Reference to this occurrence of the problem.
+          examples:
+            - /api/v1/users/3f2b8c1e-6a4d-4e2b-9c1a-7d5e0f8a1b2c
+      examples:
+        - type: urn:api-reference:problem:not-found
+          title: Not found
+          status: 404
+    FieldError:
+      type: object
+      additionalProperties: false
+      description: One invalid field of a validation failure.
+      required: [field, code, message]
+      properties:
+        field:
+          type: string
+          description: Name of the body field or query parameter.
+          examples:
+            - email
+        code:
+          type: string
+          description: Machine-readable error code.
+          enum:
+            - required
+            - invalid_format
+            - too_short
+            - too_long
+            - out_of_range
+            - invalid_value
+            - unknown_reference
+            - unknown_field
+          examples:
+            - invalid_format
+        message:
+          type: string
+          description: Human-readable message. Clients must not depend on its text.
+          examples:
+            - Must be a valid email address.
+      examples:
+        - field: email
+          code: invalid_format
+          message: Must be a valid email address.
+    ValidationProblem:
+      type: object
+      additionalProperties: false
+      description: Problem Details document for a 422 response, with one entry per invalid field.
+      required: [type, title, status, errors]
+      properties:
+        type:
+          type: string
+          description: Always the validation-error problem type.
+          enum: [urn:api-reference:problem:validation-error]
+        title:
+          type: string
+          description: Short summary of the problem.
+          examples:
+            - Validation failed
+        status:
+          type: integer
+          description: Always 422.
+          enum: [422]
+        detail:
+          type: string
+          description: Explanation specific to this occurrence.
+          examples:
+            - One or more fields are invalid.
+        instance:
+          type: string
+          description: Reference to this occurrence of the problem.
+          examples:
+            - /api/v1/users
+        errors:
+          type: array
+          description: Invalid fields.
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/FieldError'
+      examples:
+        - type: urn:api-reference:problem:validation-error
+          title: Validation failed
+          status: 422
+          detail: One or more fields are invalid.
+          errors:
+            - field: email
+              code: invalid_format
+              message: Must be a valid email address.
+    PaginationMeta:
+      type: object
+      additionalProperties: false
+      description: Pagination counters of a list response.
+      required: [page, per_page, total, total_pages]
+      properties:
+        page:
+          type: integer
+          description: Current page, starting at 1.
+          minimum: 1
+          examples:
+            - 1
+        per_page:
+          type: integer
+          description: Items per page.
+          minimum: 1
+          maximum: 100
+          examples:
+            - 20
+        total:
+          type: integer
+          description: Total items matching the filters.
+          minimum: 0
+          examples:
+            - 3
+        total_pages:
+          type: integer
+          description: Number of pages, `ceil(total / per_page)`, or 0 when total is 0.
+          minimum: 0
+          examples:
+            - 1
+      examples:
+        - page: 1
+          per_page: 20
+          total: 3
+          total_pages: 1
+    PaginationLinks:
+      type: object
+      additionalProperties: false
+      description: Relative links that keep filters and order. `prev` and `next` are null when they do not exist.
+      required: [self, first, prev, next, last]
+      properties:
+        self:
+          type: string
+          description: Link to the current page.
+          examples:
+            - /api/v1/users?page=1&per_page=20
+        first:
+          type: string
+          description: Link to the first page.
+          examples:
+            - /api/v1/users?page=1&per_page=20
+        prev:
+          type: [string, 'null']
+          description: Link to the previous page, or null.
+          examples:
+            - null
+        next:
+          type: [string, 'null']
+          description: Link to the next page, or null.
+          examples:
+            - null
+        last:
+          type: string
+          description: Link to the last page; page 1 when total is 0.
+          examples:
+            - /api/v1/users?page=1&per_page=20
+      examples:
+        - self: /api/v1/users?page=1&per_page=20
+          first: /api/v1/users?page=1&per_page=20
+          prev: null
+          next: null
+          last: /api/v1/users?page=1&per_page=20

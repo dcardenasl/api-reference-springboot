@@ -1,0 +1,6 @@
+# clean clone, empty Maven cache, packaged jar, on 0f3c009fbb0a5ea3694f92b396e91493efeaa818
+clean build (empty Maven cache) exit 0
+packaged jar health: {"status":"ok"}
+1000 products export: status=succeeded rows=1000 seconds=1.1
+job status in database after killing the JVM: pending
+job after JVM restart: status=succeeded

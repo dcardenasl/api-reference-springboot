@@ -21,20 +21,37 @@ Una sola forma de llegar a `main`. Procedencia: GitCanvas y el plugin ci4-kit; m
 4. **Commit `chore: release vX.Y.Z`** como último commit de `dev`, creado con `commit-flow`. El push de `dev` solo con autorización explícita de David (CLAUDE regla 6).
 5. **PR `dev` a `main`**, en el idioma de los archivos públicos del proyecto (inglés en repos públicos), con una descripción real: qué cambia, por qué importa, cómo se verificó con salidas reales, lo no verificado y los pasos para quien ya usa la versión anterior. No se copia el CHANGELOG. Sin atribución de IA.
    **Parar y esperar la aprobación de David.**
-6. **Esperar CI y bots** sobre el commit actual del PR (Dependabot, CodeQL, escáneres): todos en verde. Un fallo real se corrige en `dev` con un commit nuevo y se espera de nuevo. Un PR en rojo no se fusiona.
-7. **Merge con `--merge`**, nunca `--squash` ni `--delete-branch`. Verificar que `dev` siga viva.
+6. **Probar el workflow de release desde `dev`.** Todo cambio a `release.yml` se prueba desde `dev` antes del PR
+   (`workflow_dispatch`). **Un solo PR por versión**: cualquier arreglo en `main` posterior al merge se detiene y se
+   pregunta a David.
+7. **Merge con `dcl release-merge <PR>`**, nunca con `gh pr merge` directo (el hook de Claude lo rechaza). Fusiona solo si,
+   sobre el SHA del head del PR, existen todos los jobs de `quality` y todos los checks y estados de commit (Dependabot, CodeQL,
+   escáneres incluidos) terminan en `success`. Bloquean: cero checks, pendiente, fallo, cancelado y `skipped` no declarado. Si
+   `quality` no se disparó, lo lanza con `workflow_dispatch` sobre la rama del PR, tras verificar que sigue en ese SHA (solo cuentan los
+   resultados de ese SHA); lo pausado se aprueba o relanza. Espera como
+   máximo 10 minutos y, al vencer, no fusiona. Usa `--match-head-commit`, `--merge`, nunca `--squash` ni
+   `--delete-branch`. Una suite sin ningún job se informa y no cuenta. Un fallo real se corrige en `dev` con un commit
+   nuevo. Verificar que `dev` siga viva.
 8. **Tag `vX.Y.Z` solo sobre `main`**, y push del tag. Nunca un tag en `dev`.
 9. **El workflow `release.yml`** crea el GitHub Release extrayendo la sección del CHANGELOG.
    Nunca `gh release create` a mano. Si falta la sección `## [X.Y.Z]`, el workflow falla:
    no etiquetar sin ella. Si el release queda en borrador, publicarlo con
    `gh release edit vX.Y.Z --draft=false`.
-10. **Verificar** el release (`gh release view`) y, si el paquete se publica en un registro
-    (Packagist, npm), que la versión aparezca antes de actualizar a los consumidores.
+10. **Verificar** que hay una ejecución de `release.yml` para el tag y que termina en verde
+    (`gh run list --workflow release.yml`), y el release (`gh release view`). Sin ver la ejecución y
+    la release, la publicación no está terminada. Si el paquete se publica en un registro
+    (Packagist, npm), comprobar además que la versión aparezca antes de actualizar a los consumidores.
 
 ## Reintentar un release fallido
 
-No se borra ni se mueve un tag publicado. Se corrige la causa, se fusiona el arreglo a `main`
-y se ejecuta de nuevo el workflow `release` sobre `main` con el tag existente.
+No se borra ni se mueve un tag publicado. Si tras el push del tag no aparece ninguna ejecución,
+se relanza el mismo tag: `gh workflow run release.yml -f tag=vX.Y.Z`. Si la causa está en el
+código, se corrige, se fusiona el arreglo a `main` y se relanza el workflow con el tag existente.
+Si el arreglo exige cambiar `main` después del tag, **parar y preguntar a David**: mover el tag es
+una excepción que solo él aprueba.
+
+`release.yml` debe admitir ese reintento: `workflow_dispatch` con la entrada `tag`, usada como
+`ref` del checkout y como versión. `dcl release-check` bloquea (RC7) si no es así.
 
 ## Repos con dependencias entre sí
 

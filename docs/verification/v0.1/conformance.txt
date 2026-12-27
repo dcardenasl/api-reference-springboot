@@ -1,0 +1,20 @@
+# conformance suite against the packaged jar
+run: linting the contract
+run: waiting for http://localhost:8080/api/v1/health
+Executed files:    1
+Executed requests: 36 (52.4/s)
+run: PASS conformance/hurl/auditoria.hurl
+Executed files:    1
+Executed requests: 44 (95.7/s)
+run: PASS conformance/hurl/auth.hurl
+Executed files:    1
+Executed requests: 64 (37.3/s)
+run: PASS conformance/hurl/catalogo.hurl
+Executed files:    1
+Executed requests: 23 (11.7/s)
+run: PASS conformance/hurl/exportacion.hurl
+Executed files:    1
+Executed requests: 45 (49.0/s)
+run: PASS conformance/hurl/rbac.hurl
+run: 5 passed, 0 failed
+run.sh exit 0
