@@ -17,5 +17,8 @@
   },
   "changelog": "CHANGELOG.md",
   "readme_latest": false,
+  "verificacion_fuera_sandbox": [
+    "sh scripts/image-smoke.sh"
+  ],
   "kit_version": "0.4"
 }
