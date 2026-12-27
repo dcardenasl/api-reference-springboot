@@ -5,7 +5,17 @@ Reglas en el [protocolo de trabajo](docs/protocols/protocolo-trabajo.md#2-archiv
 
 ## Índice
 
+- [v0.2: contrato e imagen de producción (SB-21 y SB-22; publicada como v0.2.0)](#v02-contrato-e-imagen-de-producción-sb-21-y-sb-22-publicada-como-v020)
 - [v0.1: referencia Spring Boot (SB-1 a SB-20; publicada como v0.1.0)](#v01-referencia-spring-boot-sb-1-a-sb-20-publicada-como-v010)
+
+### v0.2: contrato e imagen de producción (SB-21 y SB-22; publicada como v0.2.0)
+
+Plan: `api-reference-spec`, `docs/plan/2026-12-27-v0.2-implementacion.md` · Verificación: [v0.2](docs/verification/v0.2.md) · Tareas integradas: [docs/tareas/v0.2.md](docs/tareas/v0.2.md)
+
+Gates abiertos: ninguno.
+
+- [x] **SB-21: Reglas nuevas del contrato.** → `fix: follow the v0.2 contract rules [SB-21]`
+- [x] **SB-22: Imagen de producción.** → `build: add the production image [SB-22]`
 
 ### v0.1: referencia Spring Boot (SB-1 a SB-20; publicada como v0.1.0)
 

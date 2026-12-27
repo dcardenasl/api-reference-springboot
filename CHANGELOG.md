@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+### Added
+
+- Production Docker image (`Dockerfile`): Java 25 runtime running the packaged jar as a non-root user on port 8080.
+
 ### Changed
 
 - Product and category `description` and product `sku` are validated and stored as sent, with no stripping, so a
