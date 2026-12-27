@@ -13,7 +13,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Request bodies of the product routes (snake_case on the wire). Text fields are trimmed before they are validated.
+ * Request bodies of the product routes (snake_case on the wire). The name is trimmed before it is validated; sku and
+ * description are validated and stored as sent.
  * In the update body an absent field is kept, a JSON null on {@code description} clears it, and a JSON null on any
  * other field counts as absent because none of them can be cleared (a body with nothing left is a 422 on
  * {@code body}).
@@ -30,10 +31,6 @@ public final class ProductRequests {
         return text == null ? null : text.strip();
     }
 
-    private static Patch<String> trimPatch(Patch<String> patch) {
-        return patch == null || patch.isNull() ? patch : Patch.of(patch.value().strip());
-    }
-
     public record Create(
             @NotBlank @Size(min = 3, max = 40) @Pattern(regexp = SKU_PATTERN)
             String sku,
@@ -46,9 +43,7 @@ public final class ProductRequests {
             Boolean active) {
 
         public Create {
-            sku = trim(sku);
             name = trim(name);
-            description = trim(description);
         }
 
         public int stockOrDefault() {
@@ -72,9 +67,7 @@ public final class ProductRequests {
             Boolean active) {
 
         public Update {
-            sku = trim(sku);
             name = trim(name);
-            description = trimPatch(description);
         }
 
         public boolean isEmpty() {
