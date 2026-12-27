@@ -16,7 +16,6 @@ con límite y se reemplazaron por sus sucesoras `-R`, integradas en [docs/tareas
 
 ### v0.2: contrato e imagen de producción
 
-- [ ] **SB-22: Imagen de producción.** Carril M. Depende de: SB-21. Plan: api-reference-spec docs/plan/2026-12-27-v0.2-implementacion.md. Archivos: `Dockerfile`, `.dockerignore`, `scripts/`, `README.md`. Aceptación: (1) The production image is multi-stage or minimal (Java 25 runtime running the packaged jar), runs as a non-root user, listens on 8080 and takes the variables of the spec; README documents it. Pruebas: `sh scripts/check-image.sh`. (2) From a clean tree the image builds and, against PostgreSQL 19, health answers 200 and the admin created at start can log in. Pruebas: `sh scripts/image-smoke.sh`. → `build: add the production image [SB-22]`
 
 ## Versiones planificadas
 

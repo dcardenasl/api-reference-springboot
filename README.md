@@ -33,6 +33,24 @@ The API is served under `/api/v1` (for example `GET /api/v1/health`) on port 808
 | `ADMIN_EMAIL` | empty | Email of the initial admin, created at startup only if no user exists |
 | `ADMIN_PASSWORD` | empty | Password of the initial admin |
 
+## Production image
+
+The `Dockerfile` builds the jar in a JDK stage and runs it on a Java 25 JRE-only runtime as a non-root user. It listens on
+port 8080 and reads the variables of the table above.
+
+```sh
+docker build -t api-reference .
+docker run --rm -p 8080:8080 \
+  -e DATABASE_URL='jdbc:postgresql://host:5432/apireference?user=apireference&password=...' \
+  -e JWT_SECRET='replace-with-at-least-32-characters' \
+  -e ADMIN_EMAIL=admin@example.com -e ADMIN_PASSWORD='choose-a-password' \
+  api-reference
+```
+
+`DATABASE_URL` and `JWT_SECRET` are required in production; no secret is baked into the image.
+`sh scripts/check-image.sh` checks the image definition and `sh scripts/image-smoke.sh` builds it, runs it against
+PostgreSQL 19 and checks health and the admin login (needs Docker).
+
 ## Check the code
 
 ```sh
