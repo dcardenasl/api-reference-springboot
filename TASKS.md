@@ -14,6 +14,10 @@ sobre `main` y comprobación de `release.yml`. Después, David decide la próxim
 Vacía. La cola de v0.1 está archivada en [ARCHIVES.md](ARCHIVES.md). Las filas `SB-1` a `SB-7` quedaron `[~]` con cierre
 con límite y se reemplazaron por sus sucesoras `-R`, integradas en [docs/tareas/v0.1.md](docs/tareas/v0.1.md).
 
+### v0.2: contrato e imagen de producción
+
+- [ ] **SB-21: Reglas nuevas del contrato.** Carril S. Plan: api-reference-spec docs/plan/2026-12-27-v0.2-implementacion.md. Requiere ARS-19 integrada en la spec. Archivos: `src/`, `CHANGELOG.md`. Aceptación: (1) Product and category description and product sku are validated and stored as sent (no stripping), so a sku with surrounding spaces is 422 invalid_format; names stay trimmed. Pruebas: `sh scripts/check.sh one ContractRulesTest`. (2) q longer than 200 code points is 422 too_long and 200 is accepted. Pruebas: `sh scripts/check.sh one ContractRulesTest`. → `fix: follow the v0.2 contract rules [SB-21]`
+
 ## Versiones planificadas
 
 Las versiones aprobadas cuyo plan está listo pueden tener una cola preparada aquí. No es ejecutable hasta que David apruebe iniciar la versión y se cumplan sus dependencias.
