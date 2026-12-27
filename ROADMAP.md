@@ -14,6 +14,7 @@ Este documento decide el orden y el alcance de las versiones. Lo gobierna el
 | Versión | Entrega | Estado | Depende de |
 |---|---|---|---|
 | v0.1 | Referencia Spring Boot que pasa la suite de conformidad | Publicada v0.1.0 | Nada |
+| v0.2 | Reglas del contrato v0.2 e imagen de producción para la comparativa | Planificada | v0.1 |
 
 Estados permitidos: `Planificada` y `Publicada vX.Y.Z`. Los estados intermedios se leen en `TASKS.md`.
 
@@ -34,6 +35,14 @@ Ideas sin versión ni compromiso. Una línea y el motivo.
 
 Se añade una entrada por decisión, la más reciente arriba. No se borran las anteriores.
 Usa la plantilla `entrada-registro.md`.
+
+### 2026-12-27: v0.2 para la comparativa
+
+- **Decisión:** David aprueba el plan `v0.2` de `api-reference-spec` (`docs/plan/2026-12-27-v0.2-implementacion.md`).
+  Esta referencia cumple las reglas nuevas y entrega una imagen de producción.
+- **Por qué ahora:** la comparativa necesita las tres apps iguales en comportamiento y ejecutables igual.
+- **Fuera de alcance:** cambios de rendimiento pensados para la medición.
+- **Renumeración:** ninguna.
 
 ### 2026-12-26: Publicación de v0.1.0
 
