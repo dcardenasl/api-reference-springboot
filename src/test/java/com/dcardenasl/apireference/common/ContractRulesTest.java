@@ -60,9 +60,9 @@ class ContractRulesTest {
         String emoji = "😀";
         assertThat(parse(emoji.repeat(200)).q()).isEqualTo(emoji.repeat(200));
         assertThatThrownBy(() -> parse(emoji.repeat(201)))
-                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.problem().errors())
-                        .singleElement()
-                        .satisfies(f -> {
+                .isInstanceOfSatisfying(
+                        ApiException.class,
+                        e -> assertThat(e.problem().errors()).singleElement().satisfies(f -> {
                             assertThat(f.field()).isEqualTo("q");
                             assertThat(f.code()).isEqualTo("too_long");
                         }));
